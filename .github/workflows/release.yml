@@ -23,7 +23,7 @@ jobs:
       matrix:
         include:
           - os: macos-arm64
-            runner: macos-14
+            runner: macos-15
             dist_cmd: npm run dist:mac-arm64
           - os: macos-x64
             runner: macos-15-intel
@@ -54,10 +54,7 @@ jobs:
       - name: Build application bundle
         env:
           # Unsigned builds by default so friends/beta builds work without a paid Apple Developer cert.
-          # If you later add CSC_LINK / CSC_KEY_PASSWORD / APPLE_ID secrets, remove CSC_IDENTITY_AUTO_DISCOVERY=false.
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.CSC_LINK != '' && 'true' || 'false' }}
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: ${{ matrix.dist_cmd }}
 
       - name: Upload installer artifacts
