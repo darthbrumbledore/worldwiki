@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: vault-asset: https: http:; font-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com;"
+    />
+    <title>WorldWiki — Worldbuilding & Writing Suite</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('worldwiki_theme');
+          if (t === 'light') document.documentElement.classList.remove('dark');
+          else document.documentElement.classList.add('dark');
+          var rawPrefs = localStorage.getItem('worldwiki_preferences');
+          if (rawPrefs) {
+            var p = JSON.parse(rawPrefs);
+            if (p && typeof p.uiScale === 'number') {
+              var s = Math.min(135, Math.max(85, Math.round(p.uiScale)));
+              document.documentElement.style.fontSize = (16 * s) / 100 + 'px';
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-background text-foreground antialiased selection:bg-primary/30">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

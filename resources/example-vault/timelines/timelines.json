@@ -1,0 +1,300 @@
+{
+  "timelines": [
+    {
+      "id": "tl-treasure-island",
+      "name": "Chronicle of Treasure Island",
+      "description": "From Captain Flint’s burial of the Spanish Main plunder to the voyage and siege of the Hispaniola.",
+      "updated": "2026-01-15T12:00:00.000Z",
+      "eras": [
+        {
+          "id": "era-flint",
+          "name": "Reign of Captain Flint",
+          "shortLabel": "FLINT",
+          "color": "#7C3A5E",
+          "order": 1,
+          "description": "The piratical zenith of The Walrus and the burial of the hoard (1750–1754)."
+        },
+        {
+          "id": "era-benbow",
+          "name": "The Admiral Benbow",
+          "shortLabel": "BENBOW",
+          "color": "#C88A2B",
+          "order": 2,
+          "description": "Billy Bones’s arrival on the English coast and the race for the map."
+        },
+        {
+          "id": "era-voyage",
+          "name": "Voyage of the Hispaniola",
+          "shortLabel": "VOYAGE",
+          "color": "#2B6CB0",
+          "order": 3,
+          "description": "Bristol outfitting, mutiny at sea, siege of the Stockade, and treasure hunt."
+        }
+      ],
+      "events": [
+        {
+          "id": "ev-01",
+          "title": "Flint Buries the Hoard & Murders Six Seamen",
+          "eraId": "era-flint",
+          "dateLabel": "August 1750",
+          "sortKey": 1750.08,
+          "summary": "Captain Flint goes ashore on Skeleton Island with six crewmen from The Walrus, buries £700,000 in gold, kills all six men, and poses Allardyce’s skeleton as a compass pointer.",
+          "linkedFilePaths": [
+            "wiki/characters/captain-flint.md",
+            "wiki/locations/treasure-island.md",
+            "wiki/lore/the-walrus.md"
+          ],
+          "tags": [
+            "burial",
+            "murder"
+          ],
+          "secret": true
+        },
+        {
+          "id": "ev-02",
+          "title": "Flint Signs the Chart & Dies in Savannah",
+          "eraId": "era-flint",
+          "dateLabel": "July 20, 1754",
+          "sortKey": 1754.07,
+          "summary": "On his deathbed in Savannah, Captain Flint passes his oilskin-wrapped parchment chart to his first mate, Billy Bones.",
+          "linkedFilePaths": [
+            "wiki/characters/captain-flint.md",
+            "wiki/characters/billy-bones.md",
+            "wiki/items/flints-treasure-map.md"
+          ],
+          "tags": [
+            "map",
+            "death"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-03",
+          "title": "Ben Gunn Marooned on Treasure Island",
+          "eraId": "era-flint",
+          "dateLabel": "Three Years Prior",
+          "sortKey": 1756.01,
+          "summary": "After failing to locate Flint’s treasure for another passing ship, Ben Gunn is marooned ashore—and spends three years secretly moving the entire gold hoard into his hilltop cave.",
+          "linkedFilePaths": [
+            "wiki/characters/ben-gunn.md",
+            "wiki/locations/ben-gunns-cave.md"
+          ],
+          "tags": [
+            "marooned",
+            "twist"
+          ],
+          "secret": true
+        },
+        {
+          "id": "ev-04",
+          "title": "Billy Bones Arrives at the Admiral Benbow",
+          "eraId": "era-benbow",
+          "dateLabel": "Autumn, Day 1",
+          "sortKey": 1,
+          "summary": "A scarred old sea-dog hauls his sea-chest into the Hawkins family inn and pays young Jim fourpence a month to watch for a one-legged sailor.",
+          "linkedFilePaths": [
+            "manuscript/01-the-old-sea-dog-at-the-admiral-benbow.md",
+            "wiki/characters/billy-bones.md",
+            "wiki/locations/admiral-benbow-inn.md"
+          ],
+          "tags": [
+            "inciting-incident"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-05",
+          "title": "Black Dog’s Brawl & Blind Pew’s Black Spot",
+          "eraId": "era-benbow",
+          "dateLabel": "Winter, Day 14",
+          "sortKey": 14,
+          "summary": "Black Dog ambushes Billy Bones in the parlor; days later, Blind Pew slips the Black Spot into Bones’s palm, killing him of apoplexy.",
+          "linkedFilePaths": [
+            "manuscript/02-black-dog-appears-and-disappears.md",
+            "manuscript/03-the-black-spot.md",
+            "wiki/characters/blind-pew.md",
+            "wiki/items/the-black-spot.md"
+          ],
+          "tags": [
+            "black-spot",
+            "death"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-06",
+          "title": "Midnight Raid & Recovery of Flint’s Map",
+          "eraId": "era-benbow",
+          "dateLabel": "Winter, Night 14",
+          "sortKey": 14.5,
+          "summary": "Jim and his mother unlock Billy Bones’s sea-chest just ahead of Pew’s cutthroats, escaping with the oilskin packet before revenue officers scatter the pirates.",
+          "linkedFilePaths": [
+            "manuscript/04-the-sea-chest.md",
+            "manuscript/05-the-last-of-the-blind-man.md",
+            "manuscript/06-the-captains-papers.md",
+            "wiki/items/billy-boness-sea-chest.md",
+            "wiki/items/flints-treasure-map.md"
+          ],
+          "tags": [
+            "heist",
+            "map"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-07",
+          "title": "Outfitting in Bristol & Meeting Long John Silver",
+          "eraId": "era-voyage",
+          "dateLabel": "Voyage Day 1",
+          "sortKey": 1,
+          "summary": "Squire Trelawney buys the schooner Hispaniola and lets tavern-keeper Long John Silver recruit the crew—unaware Silver is recruiting Flint’s old pirates.",
+          "linkedFilePaths": [
+            "manuscript/07-i-go-to-bristol.md",
+            "manuscript/08-at-the-sign-of-the-spy-glass.md",
+            "wiki/locations/bristol.md",
+            "wiki/characters/long-john-silver.md",
+            "wiki/items/the-hispaniola.md"
+          ],
+          "tags": [
+            "bristol",
+            "recruitment"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-08",
+          "title": "The Apple Barrel Revelation",
+          "eraId": "era-voyage",
+          "dateLabel": "Voyage Night 28",
+          "sortKey": 28,
+          "summary": "Hidden inside the deck apple barrel on the eve of landfall, Jim overhears Long John Silver planning mutiny and murder with Israel Hands and Dick.",
+          "linkedFilePaths": [
+            "manuscript/11-what-i-heard-in-the-apple-barrel.md",
+            "manuscript/12-council-of-war.md",
+            "wiki/characters/jim-hawkins.md",
+            "wiki/factions/silvers-mutineers.md"
+          ],
+          "tags": [
+            "mutiny",
+            "turning-point"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-09",
+          "title": "Landfall at Treasure Island & Meeting Ben Gunn",
+          "eraId": "era-voyage",
+          "dateLabel": "Island Day 1",
+          "sortKey": 30,
+          "summary": "Jim sneaks ashore with the mutineers, witnesses Silver murder loyal sailor Tom, flees into the pines, and meets castaway Ben Gunn.",
+          "linkedFilePaths": [
+            "manuscript/13-how-i-began-my-shore-adventure.md",
+            "manuscript/14-the-first-blow.md",
+            "manuscript/15-the-man-of-the-island.md",
+            "wiki/characters/ben-gunn.md",
+            "wiki/locations/treasure-island.md"
+          ],
+          "tags": [
+            "landfall",
+            "alliance"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-10",
+          "title": "Abandoning Ship & Siege of the Stockade",
+          "eraId": "era-voyage",
+          "dateLabel": "Island Days 1–2",
+          "sortKey": 31,
+          "summary": "Captain Smollett, Dr. Livesey, and Squire Trelawney fortify Flint’s old timber blockhouse, reject Silver’s truce terms, and repel a ferocious pirate assault.",
+          "linkedFilePaths": [
+            "manuscript/16-narrative-continued-by-the-doctor-how-the-ship-w.md",
+            "manuscript/20-silvers-embassy.md",
+            "manuscript/21-the-attack.md",
+            "wiki/locations/the-stockade.md",
+            "wiki/characters/captain-smollett.md"
+          ],
+          "tags": [
+            "battle",
+            "siege"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-11",
+          "title": "Livesey’s Secret Bargain & Abandonment of the Stockade",
+          "eraId": "era-voyage",
+          "dateLabel": "Island Day 3",
+          "sortKey": 32,
+          "summary": "Learning that Ben Gunn has already moved the hoard to his cave, Dr. Livesey deliberately trades the Stockade and Flint’s now-worthless map to Silver for safe passage.",
+          "linkedFilePaths": [
+            "wiki/characters/dr-livesey.md",
+            "wiki/locations/ben-gunns-cave.md",
+            "wiki/items/flints-treasure-map.md"
+          ],
+          "tags": [
+            "strategy",
+            "deception"
+          ],
+          "secret": true
+        },
+        {
+          "id": "ev-12",
+          "title": "Jim Recaptures the Hispaniola at North Inlet",
+          "eraId": "era-voyage",
+          "dateLabel": "Island Night 3–Day 4",
+          "sortKey": 33,
+          "summary": "Paddling Ben Gunn’s coracle by night, Jim cuts the Hispaniola’s anchor cable, defeats Israel Hands in the rigging, and beaches the schooner safely in North Inlet.",
+          "linkedFilePaths": [
+            "manuscript/23-the-ebb-tide-runs.md",
+            "manuscript/25-i-strike-the-jolly-roger.md",
+            "manuscript/26-israel-hands.md",
+            "wiki/items/the-hispaniola.md"
+          ],
+          "tags": [
+            "sea-adventure",
+            "duel"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-13",
+          "title": "The Empty Pit & Ambush at Spyglass Hill",
+          "eraId": "era-voyage",
+          "dateLabel": "Island Day 5",
+          "sortKey": 35,
+          "summary": "Following Flint’s pointer to Spyglass Hill, Silver’s mutineers uncover only an empty excavation; Livesey, Gray, and Ben Gunn spring their ambush and rescue Jim and Silver.",
+          "linkedFilePaths": [
+            "manuscript/31-the-treasure-hunt-flints-pointer.md",
+            "manuscript/32-the-treasure-hunt-the-voice-among-the-trees.md",
+            "manuscript/33-the-fall-of-a-chieftain.md",
+            "wiki/locations/spyglass-hill.md"
+          ],
+          "tags": [
+            "climax",
+            "ambush"
+          ],
+          "secret": false
+        },
+        {
+          "id": "ev-14",
+          "title": "Loading the Gold & Escape of Long John Silver",
+          "eraId": "era-voyage",
+          "dateLabel": "Voyage Home",
+          "sortKey": 40,
+          "summary": "The loyalists load Flint’s gold from Ben Gunn’s cave, maroon three surviving mutineers, and sail for England—while Silver slips away in Spanish America with a sack of coins.",
+          "linkedFilePaths": [
+            "manuscript/34-and-last.md",
+            "wiki/characters/long-john-silver.md",
+            "wiki/characters/jim-hawkins.md"
+          ],
+          "tags": [
+            "resolution",
+            "epilogue"
+          ],
+          "secret": false
+        }
+      ]
+    }
+  ]
+}

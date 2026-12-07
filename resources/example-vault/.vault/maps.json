@@ -1,0 +1,200 @@
+{
+  "maps": [
+    {
+      "id": "map-treasure-island",
+      "name": "Treasure Island (Skeleton Island)",
+      "imagePath": "/assets/treasure-island-map.jpg",
+      "width": 1376,
+      "height": 768,
+      "scale": {
+        "pixelsPerUnit": 105,
+        "unit": "miles"
+      },
+      "updated": "2026-01-15T12:00:00.000Z",
+      "layers": [
+        {
+          "id": "political",
+          "name": "Camps & Anchorages",
+          "color": "#C88A2B",
+          "visible": true
+        },
+        {
+          "id": "landmarks",
+          "name": "Landmarks & Lore",
+          "color": "#2E7D5B",
+          "visible": true
+        },
+        {
+          "id": "routes",
+          "name": "Expedition & Sea Routes",
+          "color": "#2B6CB0",
+          "visible": true
+        },
+        {
+          "id": "secrets",
+          "name": "Secrets / DM-Only",
+          "color": "#7C3A5E",
+          "visible": true,
+          "isSecret": true
+        }
+      ],
+      "pins": [
+        {
+          "id": "pin-spyglass-hill",
+          "x": 722,
+          "y": 568,
+          "label": "Spyglass Hill",
+          "linkedFilePath": "wiki/locations/spyglass-hill.md",
+          "layerId": "landmarks",
+          "iconId": "mountain",
+          "notes": "Highest peak on the island (~1,000 ft). Primary bearing landmark on Flint’s parchment chart."
+        },
+        {
+          "id": "pin-the-stockade",
+          "x": 846,
+          "y": 346,
+          "label": "The Stockade",
+          "linkedFilePath": "wiki/locations/the-stockade.md",
+          "layerId": "political",
+          "iconId": "castle",
+          "notes": "Flint’s old pine-log blockhouse enclosing a fresh spring; fortified by Captain Smollett and the loyalists."
+        },
+        {
+          "id": "pin-anchorage",
+          "x": 956,
+          "y": 246,
+          "label": "Southern Anchorage",
+          "linkedFilePath": "wiki/items/the-hispaniola.md",
+          "layerId": "political",
+          "iconId": "port",
+          "notes": "Sheltered bay inside Skeleton Island where The Hispaniola first drops anchor."
+        },
+        {
+          "id": "pin-skeleton-island",
+          "x": 1011,
+          "y": 154,
+          "label": "Skeleton Island",
+          "linkedFilePath": "wiki/locations/treasure-island.md",
+          "layerId": "landmarks",
+          "iconId": "skull",
+          "notes": "Low rocky islet guarding the mouth of the southern anchorage."
+        },
+        {
+          "id": "pin-north-inlet",
+          "x": 537,
+          "y": 584,
+          "label": "North Inlet",
+          "linkedFilePath": "wiki/items/the-hispaniola.md",
+          "layerId": "political",
+          "iconId": "port",
+          "notes": "Deep sheltered northern cove where Jim Hawkins beaches The Hispaniola after defeating Israel Hands."
+        },
+        {
+          "id": "pin-haulbowline-head",
+          "x": 1108,
+          "y": 422,
+          "label": "Haulbowline Head",
+          "linkedFilePath": "wiki/locations/treasure-island.md",
+          "layerId": "landmarks",
+          "iconId": "tower",
+          "notes": "Sheer rocky promontory on the eastern coast battered by Atlantic surf."
+        },
+        {
+          "id": "pin-cape-woods",
+          "x": 392,
+          "y": 184,
+          "label": "Cape of the Woods",
+          "linkedFilePath": "wiki/characters/ben-gunn.md",
+          "layerId": "landmarks",
+          "iconId": "forest",
+          "notes": "Dense pine woods where Jim Hawkins first encounters the marooned castaway Ben Gunn."
+        },
+        {
+          "id": "pin-fever-swamp",
+          "x": 764,
+          "y": 276,
+          "label": "Fever Swamp & Mutineer Camp",
+          "linkedFilePath": "wiki/factions/silvers-mutineers.md",
+          "layerId": "political",
+          "iconId": "camp",
+          "notes": "Damp, malarial lowland behind the anchorage where Silver’s crew makes camp and contracts fever."
+        },
+        {
+          "id": "pin-white-rock",
+          "x": 461,
+          "y": 438,
+          "label": "White Rock (Coracle Hideout)",
+          "linkedFilePath": "wiki/characters/jim-hawkins.md",
+          "layerId": "landmarks",
+          "iconId": "camp",
+          "notes": "Ben Gunn’s hidden goatskin coracle stash near the western shore."
+        },
+        {
+          "id": "pin-ben-gunns-cave",
+          "x": 378,
+          "y": 591,
+          "label": "Ben Gunn's Cave (Real Hoard)",
+          "linkedFilePath": "wiki/locations/ben-gunns-cave.md",
+          "layerId": "secrets",
+          "iconId": "treasure",
+          "notes": "DM SECRET: Contains all £700,000 of Flint’s gold moved here silently by Ben Gunn before the Hispaniola arrived."
+        },
+        {
+          "id": "pin-empty-pit",
+          "x": 819,
+          "y": 507,
+          "label": "Flint's Pointer & Empty Pit",
+          "linkedFilePath": "wiki/items/flints-treasure-map.md",
+          "layerId": "secrets",
+          "iconId": "secret",
+          "notes": "DM SECRET: Site of Allardyce’s skeleton pointer and the excavated empty pit where Livesey ambushes the mutineers."
+        }
+      ],
+      "routes": [
+        {
+          "id": "route-stockade-march",
+          "name": "Loyalist Supply Run to Stockade",
+          "layerId": "routes",
+          "color": "#2B6CB0",
+          "dashed": false,
+          "notes": "Dr. Livesey and Hunter ferrying powder, pork, and muskets ashore under cannon fire.",
+          "points": [
+            { "x": 956, "y": 246 },
+            { "x": 886, "y": 298 },
+            { "x": 846, "y": 346 }
+          ]
+        },
+        {
+          "id": "route-treasure-hunt",
+          "name": "Silver's Treasure Hunt Trail",
+          "layerId": "landmarks",
+          "color": "#2E7D5B",
+          "dashed": true,
+          "notes": "Silver’s mutineers marching Jim Hawkins in ropes from The Stockade up Spyglass Hill shoulder toward Flint’s Pointer.",
+          "points": [
+            { "x": 846, "y": 346 },
+            { "x": 810, "y": 420 },
+            { "x": 775, "y": 475 },
+            { "x": 819, "y": 507 }
+          ]
+        },
+        {
+          "id": "route-coracle-drift",
+          "name": "Jim's Midnight Coracle Cruise",
+          "layerId": "routes",
+          "color": "#C88A2B",
+          "dashed": true,
+          "notes": "Jim cuts the Hispaniola adrift in Ben Gunn’s coracle and sails her around the west & north coast into North Inlet.",
+          "points": [
+            { "x": 461, "y": 438 },
+            { "x": 310, "y": 390 },
+            { "x": 190, "y": 520 },
+            { "x": 270, "y": 690 },
+            { "x": 470, "y": 690 },
+            { "x": 537, "y": 584 }
+          ]
+        }
+      ]
+    }
+  ]
+}

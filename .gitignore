@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist/
+release-assets/
+*.log
+.DS_Store
+.env*
+.vault/index.db*
+*.db
+*.db-wal
+*.db-shm

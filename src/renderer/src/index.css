@@ -1,0 +1,423 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Highland Atelier (Light / Misty Parchment) */
+  :root {
+    --background: 220 100% 98%;
+    --foreground: 210 21% 11%;
+    --card: 217 50% 96%;
+    --card-foreground: 210 21% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 21% 11%;
+
+    --primary: 194 100% 14%;
+    --primary-foreground: 0 0% 100%;
+    --primary-container: 198 48% 89%;
+    --on-primary-container: 194 100% 14%;
+
+    --secondary: 214 33% 91%;
+    --secondary-foreground: 210 21% 11%;
+    --moss: 110 14% 34%;
+    --moss-container: 107 40% 85%;
+    --on-moss-container: 112 24% 21%;
+
+    --muted: 215 36% 93%;
+    --muted-foreground: 198 7% 31%;
+    --accent: 214 33% 91%;
+    --accent-foreground: 210 21% 11%;
+
+    --destructive: 0 75% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --error-container: 7 100% 92%;
+    --on-error-container: 356 100% 29%;
+
+    --border: 207 11% 78%;
+    --input: 207 11% 78%;
+    --ring: 194 100% 14%;
+
+    /* Highland Heather — DM Secrets */
+    --heather: 325 53% 22%;
+    --heather-container: 328 52% 93%;
+    --on-heather-container: 325 53% 22%;
+
+    /* Moorland Gorse — Factions & Warnings */
+    --gorse: 38 100% 26%;
+    --gorse-container: 33 100% 88%;
+    --on-gorse-container: 34 100% 14%;
+
+    /* Highland Lichen — Allies, Saved States, Diff Additions */
+    --lichen: 160 100% 21%;
+    --lichen-container: 151 75% 86%;
+    --on-lichen-container: 155 100% 11%;
+
+    /* Loch Azure — Locations & Research Grounding */
+    --loch: 209 77% 36%;
+    --loch-container: 217 100% 91%;
+    --on-loch-container: 210 100% 15%;
+
+    --radius: 0.5rem;
+    --shadow-mineral: 0 8px 24px -4px rgba(14, 20, 26, 0.12);
+  }
+
+  /* Basalt Atelier (Dark / Nocturnal Highland Studio) */
+  .dark {
+    --background: 210 30% 8%;
+    --foreground: 214 23% 89%;
+    --card: 210 21% 11%;
+    --card-foreground: 214 23% 89%;
+    --popover: 210 19% 13%;
+    --popover-foreground: 214 23% 89%;
+
+    --primary: 198 52% 75%;
+    --primary-foreground: 194 100% 14%;
+    --primary-container: 196 51% 25%;
+    --on-primary-container: 198 85% 91%;
+
+    --secondary: 210 14% 17%;
+    --secondary-foreground: 214 23% 89%;
+    --moss: 108 24% 74%;
+    --moss-container: 110 19% 25%;
+    --on-moss-container: 106 47% 87%;
+
+    --muted: 210 14% 17%;
+    --muted-foreground: 207 11% 70%;
+    --accent: 212 12% 21%;
+    --accent-foreground: 214 23% 89%;
+
+    --destructive: 6 100% 84%;
+    --destructive-foreground: 358 100% 21%;
+    --error-container: 356 100% 29%;
+    --on-error-container: 7 100% 92%;
+
+    --border: 204 7% 27%;
+    --input: 204 7% 27%;
+    --ring: 198 52% 75%;
+
+    /* Highland Heather — DM Secrets */
+    --heather: 331 100% 84%;
+    --heather-container: 326 39% 32%;
+    --on-heather-container: 335 100% 92%;
+
+    /* Moorland Gorse — Factions & Warnings */
+    --gorse: 35 100% 67%;
+    --gorse-container: 38 100% 19%;
+    --on-gorse-container: 33 100% 85%;
+
+    /* Highland Lichen — Allies, Saved States, Diff Additions */
+    --lichen: 152 60% 65%;
+    --lichen-container: 159 100% 16%;
+    --on-lichen-container: 149 77% 80%;
+
+    /* Loch Azure — Locations & Research Grounding */
+    --loch: 215 100% 82%;
+    --loch-container: 206 100% 25%;
+    --on-loch-container: 217 100% 91%;
+
+    --shadow-mineral: 0 10px 28px -4px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    font-family: theme('fontFamily.sans');
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle mineral scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.55);
+}
+
+/* DM Secret Highland Heather Signature Treatment */
+.dm-secret-badge {
+  background: hsl(var(--heather-container));
+  color: hsl(var(--on-heather-container));
+  border: 1px dashed hsl(var(--heather));
+}
+
+.dm-secret-surface {
+  background: hsl(var(--heather-container) / 0.45);
+  border-color: hsl(var(--heather) / 0.7);
+  border-style: dashed;
+}
+
+/* Inline TipTap :::secret Block Callout */
+.worldwiki-editor .tiptap .secret-block-callout {
+  position: relative;
+  margin: 1.25rem 0;
+  padding: 2rem 1.1rem 0.9rem 1.1rem;
+  border-radius: var(--radius);
+  background: hsl(var(--heather-container) / 0.42);
+  border: 1.5px dashed hsl(var(--heather) / 0.75);
+}
+
+.worldwiki-editor .tiptap .secret-block-callout::before {
+  content: 'DM SECRET — STRIPPED FROM READER EXPORTS';
+  position: absolute;
+  top: 0.5rem;
+  left: 1rem;
+  font-family: theme('fontFamily.sans');
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: hsl(var(--on-heather-container));
+  background: hsl(var(--heather-container));
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.25rem;
+}
+
+.worldwiki-editor .tiptap .secret-block-callout > :last-child {
+  margin-bottom: 0;
+}
+
+/* TipTap Literary Prose Styling (Crimson Pro, customizable via Preferences) */
+.worldwiki-editor {
+  max-width: var(--editor-max-width, 48rem);
+}
+
+.worldwiki-editor .tiptap {
+  outline: none;
+  min-height: 100%;
+  font-family: var(--editor-font-family, theme('fontFamily.serif'));
+  font-size: var(--editor-font-size, 1.1875rem);
+  line-height: var(--editor-line-height, 1.62);
+  color: hsl(var(--foreground));
+}
+
+.worldwiki-editor .tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  height: 0;
+  font-style: italic;
+}
+
+.worldwiki-editor .tiptap h1,
+.worldwiki-editor .tiptap h2,
+.worldwiki-editor .tiptap h3 {
+  font-family: theme('fontFamily.serif');
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+.worldwiki-editor .tiptap h1 {
+  font-size: 2.125rem; /* 34px headline-lg */
+  letter-spacing: -0.25px;
+  margin-top: 0.25rem;
+  margin-bottom: 1rem;
+  line-height: 1.18;
+}
+
+.worldwiki-editor .tiptap h2 {
+  font-size: 1.5rem; /* 24px headline-md */
+  margin-top: 1.75rem;
+  margin-bottom: 0.65rem;
+  line-height: 1.25;
+}
+
+.worldwiki-editor .tiptap h3 {
+  font-size: 1.25rem;
+  margin-top: 1.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.worldwiki-editor .tiptap p {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.worldwiki-editor .tiptap blockquote {
+  border-left: 3px solid hsl(var(--primary) / 0.65);
+  padding-left: 1rem;
+  margin: 1.2rem 0;
+  color: hsl(var(--muted-foreground));
+  font-style: italic;
+}
+
+.worldwiki-editor .tiptap ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.worldwiki-editor .tiptap ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.worldwiki-editor .tiptap li p {
+  margin-bottom: 0.3rem;
+}
+
+.worldwiki-editor .tiptap hr {
+  border: none;
+  border-top: 1px solid hsl(var(--border));
+  margin: 1.85rem 0;
+}
+
+.worldwiki-editor .tiptap code {
+  font-family: theme('fontFamily.mono');
+  font-size: 0.8em;
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.25rem;
+}
+
+.worldwiki-editor .tiptap pre {
+  font-family: theme('fontFamily.mono');
+  font-size: 0.825rem;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.worldwiki-editor .tiptap pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.worldwiki-editor .tiptap img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid hsl(var(--border));
+  margin: 1rem 0;
+}
+
+.worldwiki-editor .tiptap table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.25rem 0;
+  font-family: theme('fontFamily.sans');
+  font-size: 0.9rem;
+  overflow: hidden;
+  border-radius: 0.4rem;
+}
+
+.worldwiki-editor .tiptap th,
+.worldwiki-editor .tiptap td {
+  border: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.worldwiki-editor .tiptap th {
+  background: hsl(var(--muted));
+  font-weight: 700;
+}
+
+/* Wikilink Pill Styling (Loch Slate-Teal / Loch Mist) */
+.wikilink-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: theme('fontFamily.sans');
+  font-size: 0.82em;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 0.05rem 0.45rem;
+  border-radius: 0.35rem;
+  background: hsl(var(--primary-container));
+  color: hsl(var(--on-primary-container));
+  border: 1px solid hsl(var(--primary) / 0.3);
+  cursor: pointer;
+  transition: background-color 100ms ease-out, border-color 100ms ease-out;
+  text-decoration: none;
+  vertical-align: baseline;
+}
+
+.wikilink-pill:hover {
+  background: hsl(var(--primary) / 0.2);
+  border-color: hsl(var(--primary) / 0.6);
+}
+
+/* Leaflet Theme Integration (Highland & Basalt Atelier) */
+.worldwiki-leaflet-container {
+  background: hsl(var(--background)) !important;
+  font-family: theme('fontFamily.sans');
+}
+
+.worldwiki-leaflet-container .leaflet-bar {
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: var(--shadow-mineral) !important;
+  border-radius: var(--radius) !important;
+  overflow: hidden;
+}
+
+.worldwiki-leaflet-container .leaflet-bar a {
+  background: hsl(var(--popover)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-bottom-color: hsl(var(--border)) !important;
+}
+
+.worldwiki-leaflet-container .leaflet-bar a:hover {
+  background: hsl(var(--accent)) !important;
+  color: hsl(var(--primary)) !important;
+}
+
+.worldwiki-pin-marker {
+  background: transparent;
+  border: none;
+}
+
+.map-tool-crosshair .leaflet-container,
+.map-tool-crosshair .leaflet-grab {
+  cursor: crosshair !important;
+}
+
+/* React Flow Theme Integration */
+.worldwiki-reactflow {
+  background: hsl(var(--background)) !important;
+}
+
+.worldwiki-rf-controls button {
+  background: hsl(var(--popover)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+.worldwiki-rf-controls button:hover {
+  background: hsl(var(--accent)) !important;
+}
+
+.worldwiki-rf-minimap {
+  background: hsl(var(--card)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: var(--radius) !important;
+}

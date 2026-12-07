@@ -1,0 +1,360 @@
+{
+  "boards": [
+    {
+      "id": "board-mutiny-conspiracy",
+      "name": "Mutiny & Treasure Conspiracy",
+      "description": "Loyalties, secret histories, and double-crosses behind the voyage of the Hispaniola. Toggle \"Hide Secrets\" to view only what Jim knows at the start of the voyage.",
+      "updated": "2026-01-15T12:00:00.000Z",
+      "nodes": [
+        {
+          "id": "n-flint",
+          "position": {
+            "x": 430,
+            "y": 20
+          },
+          "data": {
+            "label": "Captain J. Flint",
+            "entityPath": "wiki/characters/captain-flint.md",
+            "entityType": "character",
+            "notes": "Dead pirate lord of The Walrus; buried £700,000 on Treasure Island.",
+            "secret": true
+          }
+        },
+        {
+          "id": "n-map",
+          "position": {
+            "x": 430,
+            "y": 170
+          },
+          "data": {
+            "label": "Flint's Treasure Map",
+            "entityPath": "wiki/items/flints-treasure-map.md",
+            "entityType": "item",
+            "notes": "Three red crosses & bearings — seized from Billy Bones’s sea-chest."
+          }
+        },
+        {
+          "id": "n-expedition",
+          "position": {
+            "x": 40,
+            "y": 160
+          },
+          "data": {
+            "label": "The Hispaniola Expedition",
+            "entityPath": "wiki/factions/hispaniola-expedition.md",
+            "entityType": "faction",
+            "notes": "Outnumbered 19-to-7; holds discipline & the Stockade."
+          }
+        },
+        {
+          "id": "n-jim",
+          "position": {
+            "x": 40,
+            "y": 330
+          },
+          "data": {
+            "label": "Jim Hawkins",
+            "entityPath": "wiki/characters/jim-hawkins.md",
+            "entityType": "character",
+            "notes": "Cabin boy; uncovers mutiny in the apple barrel & recaptures the ship."
+          }
+        },
+        {
+          "id": "n-livesey",
+          "position": {
+            "x": 250,
+            "y": 330
+          },
+          "data": {
+            "label": "Dr. Livesey",
+            "entityPath": "wiki/characters/dr-livesey.md",
+            "entityType": "character",
+            "notes": "Magistrate & strategist; secretly trades empty map for Ben Gunn’s hoard."
+          }
+        },
+        {
+          "id": "n-smollett",
+          "position": {
+            "x": 40,
+            "y": 490
+          },
+          "data": {
+            "label": "Captain Smollett",
+            "entityPath": "wiki/characters/captain-smollett.md",
+            "entityType": "character",
+            "notes": "Distrusts the crew from day one; commands the Stockade garrison."
+          }
+        },
+        {
+          "id": "n-squire",
+          "position": {
+            "x": 250,
+            "y": 490
+          },
+          "data": {
+            "label": "Squire Trelawney",
+            "entityPath": "wiki/characters/squire-trelawney.md",
+            "entityType": "character",
+            "notes": "Financed the voyage; unwittingly let Silver hire the crew in Bristol."
+          }
+        },
+        {
+          "id": "n-mutineers",
+          "position": {
+            "x": 820,
+            "y": 160
+          },
+          "data": {
+            "label": "Silver's Mutineers",
+            "entityPath": "wiki/factions/silvers-mutineers.md",
+            "entityType": "faction",
+            "notes": "19 pirates masquerading as honest Bristol deckhands."
+          }
+        },
+        {
+          "id": "n-silver",
+          "position": {
+            "x": 640,
+            "y": 330
+          },
+          "data": {
+            "label": "Long John Silver",
+            "entityPath": "wiki/characters/long-john-silver.md",
+            "entityType": "character",
+            "notes": "Sea-cook ashore; Flint’s ruthless former quartermaster at sea."
+          }
+        },
+        {
+          "id": "n-bones",
+          "position": {
+            "x": 870,
+            "y": 330
+          },
+          "data": {
+            "label": "Billy Bones",
+            "entityPath": "wiki/characters/billy-bones.md",
+            "entityType": "character",
+            "notes": "Flint’s first mate; killed by stroke after receiving the Black Spot."
+          }
+        },
+        {
+          "id": "n-pew",
+          "position": {
+            "x": 870,
+            "y": 490
+          },
+          "data": {
+            "label": "Blind Pew",
+            "entityPath": "wiki/characters/blind-pew.md",
+            "entityType": "character",
+            "notes": "Delivered the Black Spot at the Admiral Benbow; trampled in the raid."
+          }
+        },
+        {
+          "id": "n-bengunn",
+          "position": {
+            "x": 430,
+            "y": 480
+          },
+          "data": {
+            "label": "Ben Gunn",
+            "entityPath": "wiki/characters/ben-gunn.md",
+            "entityType": "character",
+            "notes": "Marooned ex-Walrus sailor; holds the secret of the empty pit."
+          }
+        },
+        {
+          "id": "n-cave",
+          "position": {
+            "x": 430,
+            "y": 640
+          },
+          "data": {
+            "label": "Ben Gunn's Cave (Real Hoard)",
+            "entityPath": "wiki/locations/ben-gunns-cave.md",
+            "entityType": "location",
+            "notes": "Contains all £700,000 in gold moved silently out of Flint’s pit.",
+            "secret": true
+          }
+        },
+        {
+          "id": "n-clue-barrel",
+          "position": {
+            "x": 640,
+            "y": 500
+          },
+          "data": {
+            "label": "Clue: Apple Barrel Plot",
+            "notes": "Jim overhears Silver planning to murder the officers after the treasure is aboard.",
+            "secret": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e-1",
+          "source": "n-flint",
+          "target": "n-map",
+          "label": "Drew & signed",
+          "kind": "custom",
+          "color": "#6E7478",
+          "secret": true
+        },
+        {
+          "id": "e-2",
+          "source": "n-flint",
+          "target": "n-bones",
+          "label": "Passed map to first mate",
+          "kind": "member",
+          "color": "#C88A2B",
+          "secret": true
+        },
+        {
+          "id": "e-3",
+          "source": "n-flint",
+          "target": "n-silver",
+          "label": "Former Quartermaster",
+          "kind": "secret",
+          "color": "#7C3A5E",
+          "dashed": true,
+          "secret": true
+        },
+        {
+          "id": "e-4",
+          "source": "n-bones",
+          "target": "n-map",
+          "label": "Hid in sea-chest",
+          "kind": "location",
+          "color": "#4F644B",
+          "dashed": true
+        },
+        {
+          "id": "e-5",
+          "source": "n-pew",
+          "target": "n-bones",
+          "label": "Served Black Spot",
+          "kind": "rival",
+          "color": "#BA1A1A"
+        },
+        {
+          "id": "e-6",
+          "source": "n-jim",
+          "target": "n-map",
+          "label": "Recovered from raid",
+          "kind": "ally",
+          "color": "#2E7D5B"
+        },
+        {
+          "id": "e-7",
+          "source": "n-jim",
+          "target": "n-expedition",
+          "label": "Cabin boy",
+          "kind": "member",
+          "color": "#C88A2B"
+        },
+        {
+          "id": "e-8",
+          "source": "n-livesey",
+          "target": "n-expedition",
+          "label": "Strategist",
+          "kind": "member",
+          "color": "#C88A2B"
+        },
+        {
+          "id": "e-9",
+          "source": "n-smollett",
+          "target": "n-expedition",
+          "label": "Captain",
+          "kind": "member",
+          "color": "#C88A2B"
+        },
+        {
+          "id": "e-10",
+          "source": "n-squire",
+          "target": "n-expedition",
+          "label": "Patron",
+          "kind": "member",
+          "color": "#C88A2B"
+        },
+        {
+          "id": "e-11",
+          "source": "n-silver",
+          "target": "n-mutineers",
+          "label": "Secret leader",
+          "kind": "secret",
+          "color": "#7C3A5E",
+          "dashed": true,
+          "secret": true
+        },
+        {
+          "id": "e-12",
+          "source": "n-squire",
+          "target": "n-silver",
+          "label": "Duped into hiring crew",
+          "kind": "secret",
+          "color": "#7C3A5E",
+          "dashed": true,
+          "secret": true
+        },
+        {
+          "id": "e-13",
+          "source": "n-jim",
+          "target": "n-clue-barrel",
+          "label": "Overheard plot",
+          "kind": "secret",
+          "color": "#7C3A5E",
+          "dashed": true,
+          "secret": true
+        },
+        {
+          "id": "e-14",
+          "source": "n-clue-barrel",
+          "target": "n-silver",
+          "label": "Exposes mutiny",
+          "kind": "rival",
+          "color": "#BA1A1A",
+          "dashed": true,
+          "secret": true
+        },
+        {
+          "id": "e-15",
+          "source": "n-jim",
+          "target": "n-bengunn",
+          "label": "Befriended in pines",
+          "kind": "ally",
+          "color": "#2E7D5B"
+        },
+        {
+          "id": "e-16",
+          "source": "n-livesey",
+          "target": "n-bengunn",
+          "label": "Secret cave pact",
+          "kind": "secret",
+          "color": "#7C3A5E",
+          "dashed": true,
+          "secret": true
+        },
+        {
+          "id": "e-17",
+          "source": "n-bengunn",
+          "target": "n-cave",
+          "label": "Moved £700k hoard here",
+          "kind": "secret",
+          "color": "#7C3A5E",
+          "dashed": true,
+          "secret": true
+        },
+        {
+          "id": "e-18",
+          "source": "n-livesey",
+          "target": "n-silver",
+          "label": "Baited with empty map",
+          "kind": "rival",
+          "color": "#BA1A1A",
+          "dashed": true,
+          "secret": true
+        }
+      ]
+    }
+  ]
+}
