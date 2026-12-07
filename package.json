@@ -1,6 +1,6 @@
 {
   "name": "worldwiki",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local-first worldbuilding and writing suite (Electron + React + TypeScript)",
   "main": "./out/main/index.js",
   "homepage": "https://github.com/darthbrumbledore/worldwiki",
@@ -28,6 +28,10 @@
       {
         "from": "resources/example-vault",
         "to": "example-vault"
+      },
+      {
+        "from": "build/icons/512x512.png",
+        "to": "icon.png"
       }
     ],
     "mac": {
@@ -52,7 +56,7 @@
       "artifactName": "${productName}-${version}-${arch}.${ext}"
     },
     "linux": {
-      "icon": "build/icon.png",
+      "icon": "build/icons",
       "category": "Office;Utility;",
       "maintainer": "darthbrumbledore <darthbrumbledore@gmail.com>",
       "syncDesktopName": true,

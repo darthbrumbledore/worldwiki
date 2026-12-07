@@ -1,4 +1,5 @@
 import { app, BrowserWindow, net, protocol, shell } from 'electron'
+import fs from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import { VaultService } from './vault/VaultService'
@@ -33,7 +34,19 @@ const exampleVaultService = new ExampleVaultService(vaultService, vaultRegistry,
 let mainWindow: BrowserWindow | null = null
 const exportService = new ExportService(vaultService, () => mainWindow)
 
+function resolveLinuxWindowIcon(): string | undefined {
+  if (process.platform !== 'linux') return undefined
+  const candidates = app.isPackaged
+    ? [path.join(process.resourcesPath, 'icon.png')]
+    : [
+        path.join(app.getAppPath(), 'build/icons/512x512.png'),
+        path.resolve(__dirname, '../../build/icons/512x512.png')
+      ]
+  return candidates.find((p) => fs.existsSync(p))
+}
+
 function createMainWindow(): BrowserWindow {
+  const icon = resolveLinuxWindowIcon()
   const win = new BrowserWindow({
     width: 1440,
     height: 920,
@@ -41,6 +54,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 680,
     title: 'WorldWiki',
     backgroundColor: '#0E141A',
+    ...(icon ? { icon } : {}),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
