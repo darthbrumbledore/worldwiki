@@ -1,0 +1,106 @@
+name: Build & Release WorldWiki
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Attach build artifacts to a GitHub Release (tags always publish)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-arm64
+            runner: macos-14
+            dist_cmd: npm run dist:mac-arm64
+          - os: macos-x64
+            runner: macos-15-intel
+            dist_cmd: npm run dist:mac-x64
+          - os: linux-x64
+            runner: ubuntu-latest
+            dist_cmd: npm run dist:linux
+          - os: windows-x64
+            runner: windows-latest
+            dist_cmd: npm run dist:win
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (with native better-sqlite3 rebuild)
+        run: npm ci
+
+      - name: Run tests & typecheck
+        run: npm test && npm run typecheck
+
+      - name: Build application bundle
+        env:
+          # Unsigned builds by default so friends/beta builds work without a paid Apple Developer cert.
+          # If you later add CSC_LINK / CSC_KEY_PASSWORD / APPLE_ID secrets, remove CSC_IDENTITY_AUTO_DISCOVERY=false.
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.CSC_LINK != '' && 'true' || 'false' }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: ${{ matrix.dist_cmd }}
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: worldwiki-${{ matrix.os }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## WorldWiki Desktop Release
+
+            Includes the bundled **Treasure Island** interactive showcase project right out of the gate!
+
+            ### macOS Installation Note (Unsigned Builds)
+            Until the app is notarized with an Apple Developer ID, macOS Gatekeeper may warn that the app is from an unidentified developer or "damaged."
+            After dragging **WorldWiki.app** into your **Applications** folder, open **Terminal** once and run:
+            ```bash
+            xattr -cr /Applications/WorldWiki.app
+            ```
+            Then double-click **WorldWiki** normally.
+          files: |
+            release-assets/*
