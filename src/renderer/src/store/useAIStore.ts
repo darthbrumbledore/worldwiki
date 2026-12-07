@@ -550,6 +550,9 @@ Please draft a new canonical World Bible wiki entry based on this excerpt:
       if (filePath.startsWith('wiki/locations/')) return 'location'
       if (filePath.startsWith('wiki/factions/')) return 'faction'
       if (filePath.startsWith('wiki/items/')) return 'item'
+      if (filePath.startsWith('wiki/lore/')) return 'lore'
+      const custom = /^wiki\/([^/]+)\//.exec(filePath)
+      if (custom?.[1]) return custom[1].toLowerCase()
       return 'lore'
     }
 

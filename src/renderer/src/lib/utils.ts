@@ -1,6 +1,6 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import type { EntityType, FileNode } from '@shared/types/vault'
+import type { BuiltinEntityType, EntityType, FileNode, WikiCategoryInfo } from '@shared/types/vault'
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs))
@@ -67,7 +67,45 @@ export function formatShortDate(iso?: string): string {
   })
 }
 
-export const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
+export const BUILTIN_WIKI_CATEGORIES: WikiCategoryInfo[] = [
+  {
+    slug: 'characters',
+    folder: 'wiki/characters',
+    label: 'Characters',
+    entityType: 'character',
+    isBuiltin: true
+  },
+  {
+    slug: 'locations',
+    folder: 'wiki/locations',
+    label: 'Locations',
+    entityType: 'location',
+    isBuiltin: true
+  },
+  {
+    slug: 'factions',
+    folder: 'wiki/factions',
+    label: 'Factions',
+    entityType: 'faction',
+    isBuiltin: true
+  },
+  {
+    slug: 'items',
+    folder: 'wiki/items',
+    label: 'Items',
+    entityType: 'item',
+    isBuiltin: true
+  },
+  {
+    slug: 'lore',
+    folder: 'wiki/lore',
+    label: 'Lore',
+    entityType: 'lore',
+    isBuiltin: true
+  }
+]
+
+export const ENTITY_TYPE_LABELS: Record<BuiltinEntityType, string> = {
   character: 'Character',
   location: 'Location',
   faction: 'Faction',
@@ -77,7 +115,7 @@ export const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
   scene: 'Scene'
 }
 
-export const ENTITY_TYPE_COLORS: Record<EntityType, string> = {
+export const ENTITY_TYPE_COLORS: Record<BuiltinEntityType, string> = {
   character: 'bg-primary-container text-primary-on-container border-primary/25',
   location: 'bg-loch-container text-loch-on-container border-loch/25',
   faction: 'bg-gorse-container text-gorse-on-container border-gorse/25',
@@ -85,4 +123,55 @@ export const ENTITY_TYPE_COLORS: Record<EntityType, string> = {
   lore: 'bg-heather-container text-heather-on-container border-heather/30',
   chapter: 'bg-muted text-muted-foreground border-border',
   scene: 'bg-muted text-muted-foreground border-border'
+}
+
+const CUSTOM_TYPE_BADGE_PALETTE = [
+  'bg-lichen-container text-lichen-on-container border-lichen/30',
+  'bg-primary-container text-primary-on-container border-primary/25',
+  'bg-loch-container text-loch-on-container border-loch/25',
+  'bg-gorse-container text-gorse-on-container border-gorse/25',
+  'bg-moss-container text-moss-on-container border-moss/25',
+  'bg-heather-container text-heather-on-container border-heather/30'
+]
+
+function hashString(str: string): number {
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash * 31 + str.charCodeAt(i)) | 0
+  }
+  return Math.abs(hash)
+}
+
+export function formatCategoryLabel(slugOrType: string): string {
+  return slugOrType
+    .trim()
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+export function getEntityTypeLabel(
+  type?: EntityType | null,
+  categories?: WikiCategoryInfo[]
+): string {
+  if (!type) return 'Lore'
+  if (type in ENTITY_TYPE_LABELS) {
+    return ENTITY_TYPE_LABELS[type as BuiltinEntityType]
+  }
+  const matched = categories?.find(
+    (c) => c.entityType === type || c.slug === type
+  )
+  if (matched) return matched.label
+  return formatCategoryLabel(type)
+}
+
+export function getEntityTypeColor(type?: EntityType | null): string {
+  if (!type) return ENTITY_TYPE_COLORS.lore
+  if (type in ENTITY_TYPE_COLORS) {
+    return ENTITY_TYPE_COLORS[type as BuiltinEntityType]
+  }
+  return CUSTOM_TYPE_BADGE_PALETTE[hashString(type) % CUSTOM_TYPE_BADGE_PALETTE.length]
+}
+
+export function normalizeMarkdownForComparison(markdown: string): string {
+  return markdown.replace(/\r\n/g, '\n').trim()
 }

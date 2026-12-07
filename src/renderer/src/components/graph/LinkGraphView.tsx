@@ -17,10 +17,10 @@ import { useVaultStore } from '@/store/useVaultStore'
 import { usePreferencesStore } from '@/store/usePreferencesStore'
 import type { EntityType, VaultLinkGraph } from '@shared/types/vault'
 import { computeForceGraphLayout } from '@/lib/graphLayout'
-import { cn, ENTITY_TYPE_LABELS } from '@/lib/utils'
+import { cn, getEntityTypeLabel } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 
-const GRAPH_NODE_COLORS: Record<EntityType, string> = {
+const GRAPH_NODE_COLORS: Record<string, string> = {
   character: '#003747',
   location: '#2B6CB0',
   faction: '#C88A2B',
@@ -33,6 +33,7 @@ const GRAPH_NODE_COLORS: Record<EntityType, string> = {
 function LinkGraphInner() {
   const { storage } = useAppServices()
   const flatFiles = useVaultStore((s) => s.flatFiles)
+  const wikiCategories = useVaultStore((s) => s.wikiCategories)
   const openDocument = useVaultStore((s) => s.openDocument)
   const hideSecretsByDefault = usePreferencesStore((s) => s.hideSecretsByDefault)
 
@@ -94,7 +95,7 @@ function LinkGraphInner() {
             <div className="flex flex-col gap-0.5 text-left">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[9px] font-bold uppercase tracking-wider opacity-75">
-                  {ENTITY_TYPE_LABELS[item.node.entityType]}
+                  {getEntityTypeLabel(item.node.entityType, wikiCategories)}
                 </span>
                 <span className="font-mono text-[9px] opacity-70">{item.degree} links</span>
               </div>
@@ -210,23 +211,29 @@ function LinkGraphInner() {
 
       {/* Entity Type Filter Strip */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-background/50 px-3 py-1.5">
-        {(['all', 'character', 'location', 'faction', 'item', 'lore', 'chapter', 'scene'] as const).map(
-          (t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTypeFilter(t)}
-              className={cn(
-                'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
-                typeFilter === t
-                  ? 'border-primary bg-primary-container text-primary-on-container'
-                  : 'border-border text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {t === 'all' ? 'All Types' : ENTITY_TYPE_LABELS[t]}
-            </button>
-          )
-        )}
+        {Array.from(
+          new Set<string>([
+            'all',
+            ...wikiCategories.map((c) => c.entityType),
+            'chapter',
+            'scene',
+            ...graph.nodes.map((n) => n.entityType)
+          ])
+        ).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setTypeFilter(t as EntityType | 'all')}
+            className={cn(
+              'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+              typeFilter === t
+                ? 'border-primary bg-primary-container text-primary-on-container'
+                : 'border-border text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {t === 'all' ? 'All Types' : getEntityTypeLabel(t, wikiCategories)}
+          </button>
+        ))}
         <span className="ml-auto hidden text-[11px] text-muted-foreground lg:inline">
           Double-click any node to open in Editor
         </span>

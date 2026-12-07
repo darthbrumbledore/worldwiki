@@ -1,7 +1,7 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 import { FileText, Plus } from 'lucide-react'
 import type { EntityType } from '@shared/types/vault'
-import { cn, ENTITY_TYPE_COLORS, ENTITY_TYPE_LABELS } from '@/lib/utils'
+import { cn, getEntityTypeColor, getEntityTypeLabel } from '@/lib/utils'
 
 export interface WikiLinkCandidate {
   title: string
@@ -74,7 +74,11 @@ export const WikiLinkSuggestionList = forwardRef<
           <button
             key={`${item.path ?? 'new'}-${item.title}`}
             type="button"
-            onClick={() => selectItem(index)}
+            onMouseDown={(e) => {
+              // Prevent button focus from blurring TipTap before inserting the wikilink
+              e.preventDefault()
+              selectItem(index)
+            }}
             onMouseEnter={() => setSelectedIndex(index)}
             className={cn(
               'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs transition-colors',
@@ -97,10 +101,10 @@ export const WikiLinkSuggestionList = forwardRef<
               <span
                 className={cn(
                   'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium',
-                  ENTITY_TYPE_COLORS[item.entityType]
+                  getEntityTypeColor(item.entityType)
                 )}
               >
-                {ENTITY_TYPE_LABELS[item.entityType]}
+                {getEntityTypeLabel(item.entityType)}
               </span>
             )}
           </button>

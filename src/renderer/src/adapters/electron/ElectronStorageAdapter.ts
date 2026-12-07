@@ -3,6 +3,8 @@ import type {
   BacklinkResult,
   DocumentData,
   FileNode,
+  MoveFileOptions,
+  MoveFileResult,
   SearchResult,
   VaultChangeEvent,
   VaultInfo,
@@ -65,6 +67,22 @@ export class ElectronStorageAdapter implements StorageAdapter {
 
   deleteFile(path: string): Promise<void> {
     return this.api.deleteFile(path)
+  }
+
+  moveFile(
+    oldPath: string,
+    targetFolder: string,
+    options?: MoveFileOptions
+  ): Promise<MoveFileResult> {
+    return this.api.moveFile(oldPath, targetFolder, options)
+  }
+
+  createFolder(folderPath: string): Promise<void> {
+    return this.api.createFolder(folderPath)
+  }
+
+  deleteFolder(folderPath: string): Promise<void> {
+    return this.api.deleteFolder(folderPath)
   }
 
   saveAsset(fileName: string, data: Uint8Array): Promise<string> {

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useAppServices } from '@/context/AppServicesContext'
 import { useVaultStore } from '@/store/useVaultStore'
 import type { EntityType, FileNode } from '@shared/types/vault'
 import { BUILTIN_TEMPLATES, getDefaultTemplateForType } from '@/lib/templates'
+import { getEntityTypeLabel } from '@/lib/utils'
 import {
   Dialog,
   DialogContent,
@@ -29,15 +30,6 @@ interface NewDocumentDialogProps {
   defaultEntityType: EntityType
 }
 
-const FOLDER_OPTIONS: Array<{ folder: string; label: string; defaultType: EntityType }> = [
-  { folder: 'manuscript', label: 'Manuscript (Chapter / Scene)', defaultType: 'chapter' },
-  { folder: 'wiki/characters', label: 'Wiki / Characters', defaultType: 'character' },
-  { folder: 'wiki/locations', label: 'Wiki / Locations', defaultType: 'location' },
-  { folder: 'wiki/factions', label: 'Wiki / Factions', defaultType: 'faction' },
-  { folder: 'wiki/items', label: 'Wiki / Items', defaultType: 'item' },
-  { folder: 'wiki/lore', label: 'Wiki / Lore', defaultType: 'lore' }
-]
-
 export function NewDocumentDialog({
   open,
   onOpenChange,
@@ -46,6 +38,36 @@ export function NewDocumentDialog({
 }: NewDocumentDialogProps) {
   const { storage } = useAppServices()
   const createDocument = useVaultStore((s) => s.createDocument)
+  const wikiCategories = useVaultStore((s) => s.wikiCategories)
+
+  const folderOptions = useMemo(
+    () => [
+      { folder: 'manuscript', label: 'Manuscript (Chapter / Scene)', defaultType: 'chapter' as EntityType },
+      ...wikiCategories.map((cat) => ({
+        folder: cat.folder,
+        label: `Wiki / ${cat.label}`,
+        defaultType: cat.entityType
+      }))
+    ],
+    [wikiCategories]
+  )
+
+  const typeOptions = useMemo(() => {
+    const base: Array<{ value: EntityType; label: string }> = [
+      { value: 'chapter', label: 'Chapter' },
+      { value: 'scene', label: 'Scene' },
+      ...wikiCategories.map((cat) => ({
+        value: cat.entityType,
+        label: getEntityTypeLabel(cat.entityType, wikiCategories)
+      }))
+    ]
+    const seen = new Set<string>()
+    return base.filter((opt) => {
+      if (seen.has(opt.value)) return false
+      seen.add(opt.value)
+      return true
+    })
+  }, [wikiCategories])
 
   const [folder, setFolder] = useState(defaultFolder)
   const [entityType, setEntityType] = useState<EntityType>(defaultEntityType)
@@ -71,7 +93,7 @@ export function NewDocumentDialog({
 
   const handleFolderChange = (nextFolder: string) => {
     setFolder(nextFolder)
-    const preset = FOLDER_OPTIONS.find((opt) => opt.folder === nextFolder)
+    const preset = folderOptions.find((opt) => opt.folder === nextFolder)
     if (preset) {
       setEntityType(preset.defaultType)
       setTemplateId(getDefaultTemplateForType(preset.defaultType))
@@ -148,7 +170,7 @@ export function NewDocumentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {FOLDER_OPTIONS.map((opt) => (
+                  {folderOptions.map((opt) => (
                     <SelectItem key={opt.folder} value={opt.folder}>
                       {opt.label}
                     </SelectItem>
@@ -167,13 +189,11 @@ export function NewDocumentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="chapter">Chapter</SelectItem>
-                  <SelectItem value="scene">Scene</SelectItem>
-                  <SelectItem value="character">Character</SelectItem>
-                  <SelectItem value="location">Location</SelectItem>
-                  <SelectItem value="faction">Faction</SelectItem>
-                  <SelectItem value="item">Item</SelectItem>
-                  <SelectItem value="lore">Lore</SelectItem>
+                  {typeOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

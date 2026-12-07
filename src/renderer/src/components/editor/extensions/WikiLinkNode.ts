@@ -237,7 +237,8 @@ export const WikiLinkNode = Node.create<WikiLinkOptions>({
               component = null
               return true
             }
-            return component?.ref?.onKeyDown(props) ?? false
+            if (!component?.ref) return false
+            return component.ref.onKeyDown(props)
           },
           onExit: () => {
             popup?.remove()

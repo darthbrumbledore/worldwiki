@@ -26,8 +26,8 @@ import type { MapPin } from '@shared/types/maps'
 import type { EntityType } from '@shared/types/vault'
 import {
   cn,
-  ENTITY_TYPE_COLORS,
-  ENTITY_TYPE_LABELS
+  getEntityTypeColor,
+  getEntityTypeLabel
 } from '@/lib/utils'
 import {
   computeTravelTimes,
@@ -819,10 +819,10 @@ export function MapPinboardView() {
                     <span
                       className={cn(
                         'rounded border px-1.5 py-0 text-[10px] font-medium',
-                        ENTITY_TYPE_COLORS[hoverPreview.entityType]
+                        getEntityTypeColor(hoverPreview.entityType)
                       )}
                     >
-                      {ENTITY_TYPE_LABELS[hoverPreview.entityType]}
+                      {getEntityTypeLabel(hoverPreview.entityType)}
                     </span>
                     {hoverPreview.secret && (
                       <span className="dm-secret-badge inline-flex items-center gap-0.5 rounded px-1.5 py-0 text-[10px]">

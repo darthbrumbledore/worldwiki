@@ -8,6 +8,9 @@ import {
   Columns2,
   EyeOff,
   FileText,
+  Folder,
+  FolderInput,
+  FolderPlus,
   MapPin,
   MoreHorizontal,
   Plus,
@@ -21,7 +24,7 @@ import {
 import { useAppServices } from '@/context/AppServicesContext'
 import { useVaultStore } from '@/store/useVaultStore'
 import { usePreferencesStore } from '@/store/usePreferencesStore'
-import type { EntityType, FileNode, WikiCategory } from '@shared/types/vault'
+import type { EntityType, FileNode, WikiCategoryInfo } from '@shared/types/vault'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
@@ -30,63 +33,29 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { NewDocumentDialog } from './NewDocumentDialog'
+import { NewCategoryDialog } from './NewCategoryDialog'
+import { MoveDocumentDialog } from './MoveDocumentDialog'
 
-const WIKI_SECTIONS: Array<{
-  category: WikiCategory
-  folder: string
-  label: string
-  entityType: EntityType
-  icon: React.ComponentType<{ className?: string }>
-}> = [
-  {
-    category: 'characters',
-    folder: 'wiki/characters',
-    label: 'Characters',
-    entityType: 'character',
-    icon: Users
-  },
-  {
-    category: 'locations',
-    folder: 'wiki/locations',
-    label: 'Locations',
-    entityType: 'location',
-    icon: MapPin
-  },
-  {
-    category: 'factions',
-    folder: 'wiki/factions',
-    label: 'Factions',
-    entityType: 'faction',
-    icon: Shield
-  },
-  {
-    category: 'items',
-    folder: 'wiki/items',
-    label: 'Items',
-    entityType: 'item',
-    icon: Sparkles
-  },
-  {
-    category: 'lore',
-    folder: 'wiki/lore',
-    label: 'Lore',
-    entityType: 'lore',
-    icon: ScrollText
-  }
-]
-
-const ALL_COLLAPSED: Record<string, boolean> = {
-  manuscript: true,
-  characters: true,
-  locations: true,
-  factions: true,
-  items: true,
-  lore: true
+const BUILTIN_CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  characters: Users,
+  locations: MapPin,
+  factions: Shield,
+  items: Sparkles,
+  lore: ScrollText
 }
 
 function isExampleVaultPath(vaultPath?: string | null): boolean {
   return Boolean(vaultPath && /[\\/]example-vault[\\/]/i.test(vaultPath))
+}
+
+function buildAllCollapsedMap(categories: WikiCategoryInfo[]): Record<string, boolean> {
+  const map: Record<string, boolean> = { manuscript: true }
+  for (const cat of categories) {
+    map[cat.slug] = true
+  }
+  return map
 }
 
 export function LeftBinder() {
@@ -94,21 +63,26 @@ export function LeftBinder() {
   const vault = useVaultStore((s) => s.vault)
   const vaultOpenRevision = useVaultStore((s) => s.vaultOpenRevision)
   const flatFiles = useVaultStore((s) => s.flatFiles)
+  const wikiCategories = useVaultStore((s) => s.wikiCategories)
   const panes = useVaultStore((s) => s.panes)
   const openDocument = useVaultStore((s) => s.openDocument)
   const deleteDocument = useVaultStore((s) => s.deleteDocument)
+  const moveDocument = useVaultStore((s) => s.moveDocument)
+  const deleteCategory = useVaultStore((s) => s.deleteCategory)
   const reorderManuscript = useVaultStore((s) => s.reorderManuscript)
   const showBinderWordCounts = usePreferencesStore((s) => s.showBinderWordCounts)
 
   const [filter, setFilter] = useState('')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
-    isExampleVaultPath(vault?.path) ? { ...ALL_COLLAPSED } : {}
+    isExampleVaultPath(vault?.path) ? buildAllCollapsedMap(wikiCategories) : {}
   )
 
   // Collapse all binder categories when opening or resetting the bundled Example Project
   useEffect(() => {
-    setCollapsed(isExampleVaultPath(vault?.path) ? { ...ALL_COLLAPSED } : {})
+    setCollapsed(isExampleVaultPath(vault?.path) ? buildAllCollapsedMap(wikiCategories) : {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vault?.path, vaultOpenRevision])
+
   const [dialogState, setDialogState] = useState<{
     open: boolean
     folder: string
@@ -118,6 +92,13 @@ export function LeftBinder() {
     folder: 'manuscript',
     entityType: 'chapter'
   })
+
+  const [newCategoryOpen, setNewCategoryOpen] = useState(false)
+  const [moveTarget, setMoveTarget] = useState<{ path: string; title: string } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<FileNode | null>(null)
+  const [deleteCategoryTarget, setDeleteCategoryTarget] = useState<WikiCategoryInfo | null>(null)
+  const [draggedPath, setDraggedPath] = useState<string | null>(null)
+  const [dropFolder, setDropFolder] = useState<string | null>(null)
 
   const normalizedFilter = filter.trim().toLowerCase()
 
@@ -129,24 +110,21 @@ export function LeftBinder() {
   }, [flatFiles, normalizedFilter])
 
   const wikiByCategory = useMemo(() => {
-    const groups: Record<WikiCategory, FileNode[]> = {
-      characters: [],
-      locations: [],
-      factions: [],
-      items: [],
-      lore: []
+    const groups: Record<string, FileNode[]> = {}
+    for (const cat of wikiCategories) {
+      groups[cat.slug] = []
     }
     for (const file of flatFiles) {
       if (!matchesFilter(file, normalizedFilter)) continue
-      for (const sec of WIKI_SECTIONS) {
-        if (file.path.startsWith(`${sec.folder}/`)) {
-          groups[sec.category].push(file)
+      for (const cat of wikiCategories) {
+        if (file.path.startsWith(`${cat.folder}/`)) {
+          groups[cat.slug].push(file)
           break
         }
       }
     }
     return groups
-  }, [flatFiles, normalizedFilter])
+  }, [flatFiles, wikiCategories, normalizedFilter])
 
   const toggleSection = (key: string) => {
     setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -156,28 +134,41 @@ export function LeftBinder() {
     setDialogState({ open: true, folder, entityType })
   }
 
-  const handleDelete = async (node: FileNode) => {
-    const confirmed = window.confirm(
-      `Delete "${node.title ?? node.name}" from disk? This cannot be undone.`
-    )
-    if (confirmed) {
-      await deleteDocument(storage, node.path)
-    }
+  const handleDropOnFolder = async (folder: string, entityType?: EntityType) => {
+    const sourcePath = draggedPath
+    setDraggedPath(null)
+    setDropFolder(null)
+    if (!sourcePath) return
+    const currentFolder = sourcePath.split('/').slice(0, -1).join('/')
+    if (currentFolder === folder) return
+    await moveDocument(storage, sourcePath, folder, entityType)
   }
 
   const renderFileRow = (node: FileNode, isManuscript: boolean, index: number, total: number) => {
     const isInPrimary = panes.primary.path === node.path
     const isInSecondary = panes.secondary.path === node.path
     const isOpen = isInPrimary || isInSecondary
+    const isDragging = draggedPath === node.path
 
     return (
       <div
         key={node.path}
+        draggable
+        onDragStart={(e) => {
+          setDraggedPath(node.path)
+          e.dataTransfer.effectAllowed = 'move'
+          e.dataTransfer.setData('text/plain', node.path)
+        }}
+        onDragEnd={() => {
+          setDraggedPath(null)
+          setDropFolder(null)
+        }}
         className={cn(
           'group flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors',
           isOpen
             ? 'bg-primary/15 text-foreground'
-            : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+            : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+          isDragging && 'opacity-50'
         )}
       >
         <button
@@ -187,7 +178,7 @@ export function LeftBinder() {
             void openDocument(storage, node.path, targetPane)
           }}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-          title={`${node.title ?? node.name} (${node.wordCount ?? 0} words) — Ctrl/Cmd+Click to open in split pane`}
+          title={`${node.title ?? node.name} (${node.wordCount ?? 0} words) — Drag onto a category to move, or Ctrl/Cmd+Click for split pane`}
         >
           <FileText
             className={cn(
@@ -197,10 +188,7 @@ export function LeftBinder() {
           />
           <span className="truncate font-medium">{node.title ?? node.name}</span>
           {node.secret && (
-            <EyeOff
-              className="h-3 w-3 shrink-0 text-heather"
-              aria-label="DM Secret"
-            />
+            <EyeOff className="h-3 w-3 shrink-0 text-heather" aria-label="DM Secret" />
           )}
         </button>
 
@@ -229,6 +217,15 @@ export function LeftBinder() {
               <Columns2 className="h-3.5 w-3.5" />
               Open in Split Pane
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() =>
+                setMoveTarget({ path: node.path, title: node.title ?? node.name })
+              }
+            >
+              <FolderInput className="h-3.5 w-3.5" />
+              Move to Category…
+            </DropdownMenuItem>
             {isManuscript && (
               <>
                 <DropdownMenuSeparator />
@@ -251,7 +248,7 @@ export function LeftBinder() {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-red-400 focus:text-red-300"
-              onClick={() => void handleDelete(node)}
+              onClick={() => setDeleteTarget(node)}
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete File
@@ -280,7 +277,27 @@ export function LeftBinder() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2.5">
         {/* Manuscript Section */}
-        <div className="mb-4">
+        <div
+          className={cn(
+            'mb-4 rounded-md p-0.5 transition-colors',
+            dropFolder === 'manuscript' && 'bg-primary/10 ring-1 ring-primary/50'
+          )}
+          onDragOver={(e) => {
+            if (!draggedPath) return
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'move'
+            if (dropFolder !== 'manuscript') setDropFolder('manuscript')
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setDropFolder((prev) => (prev === 'manuscript' ? null : prev))
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            void handleDropOnFolder('manuscript', 'chapter')
+          }}
+        >
           <div className="mb-1 flex items-center justify-between px-1">
             <button
               type="button"
@@ -329,46 +346,92 @@ export function LeftBinder() {
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               World Bible
             </span>
+            <button
+              type="button"
+              onClick={() => setNewCategoryOpen(true)}
+              title="Create custom category (e.g. Species, Deities, Magic Systems)"
+              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <FolderPlus className="h-3 w-3" />
+              <span>Category</span>
+            </button>
           </div>
 
-          <div className="space-y-2">
-            {WIKI_SECTIONS.map((sec) => {
-              const Icon = sec.icon
-              const items = wikiByCategory[sec.category]
-              const isCollapsed = Boolean(collapsed[sec.category]) && !normalizedFilter
+          <div className="space-y-1.5">
+            {wikiCategories.map((cat) => {
+              const Icon = BUILTIN_CATEGORY_ICONS[cat.slug] ?? Folder
+              const items = wikiByCategory[cat.slug] ?? []
+              const isCollapsed = Boolean(collapsed[cat.slug]) && !normalizedFilter
+              const isDropTarget = dropFolder === cat.folder
+              const totalCountInFolder = flatFiles.filter((f) =>
+                f.path.startsWith(`${cat.folder}/`)
+              ).length
 
               return (
-                <div key={sec.category}>
-                  <div className="mb-0.5 flex items-center justify-between px-1">
+                <div
+                  key={cat.slug}
+                  className={cn(
+                    'rounded-md p-0.5 transition-colors',
+                    isDropTarget && 'bg-primary/10 ring-1 ring-primary/50'
+                  )}
+                  onDragOver={(e) => {
+                    if (!draggedPath) return
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                    if (dropFolder !== cat.folder) setDropFolder(cat.folder)
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setDropFolder((prev) => (prev === cat.folder ? null : prev))
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    void handleDropOnFolder(cat.folder, cat.entityType)
+                  }}
+                >
+                  <div className="group/cat mb-0.5 flex items-center justify-between px-1">
                     <button
                       type="button"
-                      onClick={() => toggleSection(sec.category)}
-                      className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                      onClick={() => toggleSection(cat.slug)}
+                      className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
                     >
                       {isCollapsed ? (
-                        <ChevronRight className="h-3 w-3" />
+                        <ChevronRight className="h-3 w-3 shrink-0" />
                       ) : (
-                        <ChevronDown className="h-3 w-3" />
+                        <ChevronDown className="h-3 w-3 shrink-0" />
                       )}
-                      <Icon className="h-3.5 w-3.5 text-primary/80" />
-                      <span>{sec.label}</span>
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-primary/80" />
+                      <span className="truncate">{cat.label}</span>
                       <span className="text-[10px] opacity-65">({items.length})</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => openCreateDialog(sec.folder, sec.entityType)}
-                      title={`New ${sec.label} entry`}
-                      className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      {!cat.isBuiltin && totalCountInFolder === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteCategoryTarget(cat)}
+                          title={`Remove empty category "${cat.label}"`}
+                          className="hidden rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-destructive group-hover/cat:inline-flex"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openCreateDialog(cat.folder, cat.entityType)}
+                        title={`New ${cat.label} entry`}
+                        className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {!isCollapsed && (
                     <div className="space-y-0.5 pl-3">
                       {items.length === 0 ? (
                         <p className="px-2 py-0.5 text-[11px] italic text-muted-foreground/60">
-                          Empty
+                          {isDropTarget ? 'Drop here to move' : 'Empty'}
                         </p>
                       ) : (
                         items.map((node, i) => renderFileRow(node, false, i, items.length))
@@ -387,6 +450,55 @@ export function LeftBinder() {
         onOpenChange={(open) => setDialogState((prev) => ({ ...prev, open }))}
         defaultFolder={dialogState.folder}
         defaultEntityType={dialogState.entityType}
+      />
+
+      <NewCategoryDialog
+        open={newCategoryOpen}
+        onOpenChange={setNewCategoryOpen}
+        onCreated={(created) => {
+          setCollapsed((prev) => ({ ...prev, [created.slug]: false }))
+        }}
+      />
+
+      <MoveDocumentDialog
+        open={Boolean(moveTarget)}
+        onOpenChange={(open) => {
+          if (!open) setMoveTarget(null)
+        }}
+        filePath={moveTarget?.path ?? null}
+        title={moveTarget?.title ?? ''}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
+        title="Delete File?"
+        description={`Delete "${deleteTarget?.title ?? deleteTarget?.name ?? ''}" from disk? This cannot be undone.`}
+        confirmLabel="Delete File"
+        destructive
+        onConfirm={async () => {
+          if (deleteTarget) {
+            await deleteDocument(storage, deleteTarget.path)
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteCategoryTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteCategoryTarget(null)
+        }}
+        title="Remove Empty Category?"
+        description={`Remove the empty category "${deleteCategoryTarget?.label ?? ''}" (${deleteCategoryTarget?.folder ?? ''})?`}
+        confirmLabel="Remove Category"
+        destructive
+        onConfirm={async () => {
+          if (deleteCategoryTarget) {
+            await deleteCategory(storage, deleteCategoryTarget.slug)
+          }
+        }}
       />
     </aside>
   )

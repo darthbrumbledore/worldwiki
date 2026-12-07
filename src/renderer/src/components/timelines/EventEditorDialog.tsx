@@ -3,7 +3,7 @@ import { CalendarPlus, EyeOff, Link2, Trash2, X } from 'lucide-react'
 import { useVaultStore } from '@/store/useVaultStore'
 import type { TimelineEra, TimelineEvent } from '@shared/types/timelines'
 import { sortEras } from '@/lib/timelineUtils'
-import { cn, ENTITY_TYPE_COLORS, ENTITY_TYPE_LABELS } from '@/lib/utils'
+import { cn, getEntityTypeColor, getEntityTypeLabel } from '@/lib/utils'
 import {
   Dialog,
   DialogContent,
@@ -263,10 +263,10 @@ export function EventEditorDialog({
                       <span
                         className={cn(
                           'ml-2 shrink-0 rounded border px-1 py-0 text-[9px] font-medium',
-                          ENTITY_TYPE_COLORS[file.entityType]
+                          getEntityTypeColor(file.entityType)
                         )}
                       >
-                        {ENTITY_TYPE_LABELS[file.entityType]}
+                        {getEntityTypeLabel(file.entityType)}
                       </span>
                     )}
                   </button>

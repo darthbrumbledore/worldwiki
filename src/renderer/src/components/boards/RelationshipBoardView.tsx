@@ -39,8 +39,8 @@ import type { BoardEdgeRecord, BoardNodeRecord } from '@shared/types/boards'
 import type { FileNode } from '@shared/types/vault'
 import {
   cn,
-  ENTITY_TYPE_COLORS,
-  ENTITY_TYPE_LABELS,
+  getEntityTypeColor,
+  getEntityTypeLabel,
   extractOutgoingWikilinks
 } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -533,10 +533,10 @@ function RelationshipBoardInner() {
                             <span
                               className={cn(
                                 'mt-0.5 inline-block rounded border px-1 py-0 text-[9px] font-medium',
-                                ENTITY_TYPE_COLORS[file.entityType]
+                                getEntityTypeColor(file.entityType)
                               )}
                             >
-                              {ENTITY_TYPE_LABELS[file.entityType]}
+                              {getEntityTypeLabel(file.entityType)}
                             </span>
                           )}
                         </div>

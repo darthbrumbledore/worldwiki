@@ -1,12 +1,40 @@
-import React, { useEffect, useMemo, useRef } from 'react'
-import { Check, EyeOff, FileText, Loader2, Save, X } from 'lucide-react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { Check, ChevronDown, EyeOff, FileText, FolderInput, FolderPlus, Loader2, Save, X } from 'lucide-react'
 import { useAppServices } from '@/context/AppServicesContext'
 import { useVaultStore, type PaneId } from '@/store/useVaultStore'
 import { useAIStore } from '@/store/useAIStore'
 import { usePreferencesStore } from '@/store/usePreferencesStore'
 import type { EntityType } from '@shared/types/vault'
-import { cn, countMarkdownWords, ENTITY_TYPE_COLORS, ENTITY_TYPE_LABELS } from '@/lib/utils'
+import {
+  cn,
+  countMarkdownWords,
+  getEntityTypeColor,
+  getEntityTypeLabel
+} from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { NewCategoryDialog } from '@/components/binder/NewCategoryDialog'
 import { TipTapEditor } from './TipTapEditor'
 
 interface EditorPaneProps {
@@ -25,12 +53,21 @@ export function EditorPane({ paneId, isActive, canClose = false }: EditorPanePro
   const closePaneDocument = useVaultStore((s) => s.closePaneDocument)
   const openDocument = useVaultStore((s) => s.openDocument)
   const createDocument = useVaultStore((s) => s.createDocument)
+  const moveDocument = useVaultStore((s) => s.moveDocument)
+  const wikiCategories = useVaultStore((s) => s.wikiCategories)
   const resolveWikilinkPath = useVaultStore((s) => s.resolveWikilinkPath)
   const runLoreLinter = useAIStore((s) => s.runLoreLinter)
   const draftWikiFromSelection = useAIStore((s) => s.draftWikiFromSelection)
   const isStreamingAI = useAIStore((s) => s.isStreaming)
   const autoSaveMs = usePreferencesStore((s) => s.autoSaveMs)
   const chapterWordGoal = usePreferencesStore((s) => s.chapterWordGoal)
+
+  const [newCategoryOpen, setNewCategoryOpen] = useState(false)
+  const [missingLinkPrompt, setMissingLinkPrompt] = useState<{
+    target: string
+    targetPane: PaneId
+    folder: string
+  } | null>(null)
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -81,18 +118,25 @@ export function EditorPane({ paneId, isActive, canClose = false }: EditorPanePro
       return
     }
 
-    // Offer instant creation of missing wiki entry
-    const shouldCreate = window.confirm(
-      `No entry named "${target}" exists yet. Create it in wiki/lore/?`
-    )
-    if (shouldCreate) {
-      await createDocument(storage, {
-        folder: 'wiki/lore',
-        title: target,
-        entityType: 'lore',
-        targetPane
-      })
-    }
+    // Open an in-app dialog to create the missing entry (avoids native window.confirm focus bugs)
+    setMissingLinkPrompt({
+      target,
+      targetPane,
+      folder: 'wiki/lore'
+    })
+  }
+
+  const handleConfirmCreateMissingLink = async () => {
+    if (!missingLinkPrompt) return
+    const { target, targetPane, folder } = missingLinkPrompt
+    const matched = wikiCategories.find((c) => c.folder === folder)
+    setMissingLinkPrompt(null)
+    await createDocument(storage, {
+      folder,
+      title: target,
+      entityType: matched?.entityType ?? 'lore',
+      targetPane
+    })
   }
 
   if (!pane.path) {
@@ -125,6 +169,7 @@ export function EditorPane({ paneId, isActive, canClose = false }: EditorPanePro
       : pane.path
   const entityType = (pane.frontmatter?.type as EntityType | undefined) ?? 'lore'
   const isSecret = Boolean(pane.frontmatter?.secret)
+  const currentFolder = pane.path.split('/').slice(0, -1).join('/')
 
   return (
     <section
@@ -148,14 +193,59 @@ export function EditorPane({ paneId, isActive, canClose = false }: EditorPanePro
               title={isActive ? 'Active pane (synced with Inspector)' : 'Inactive pane'}
             />
           )}
-          <span
-            className={cn(
-              'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium',
-              ENTITY_TYPE_COLORS[entityType]
-            )}
-          >
-            {ENTITY_TYPE_LABELS[entityType]}
-          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                title="Click to move this entry to another category"
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-opacity hover:opacity-85',
+                  getEntityTypeColor(entityType)
+                )}
+              >
+                <span>{getEntityTypeLabel(entityType, wikiCategories)}</span>
+                <ChevronDown className="h-2.5 w-2.5 opacity-75" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48">
+              <div className="flex items-center gap-1.5 px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+                <FolderInput className="h-3 w-3" />
+                Move to Category
+              </div>
+              <DropdownMenuSeparator />
+              {wikiCategories.map((cat) => (
+                <DropdownMenuItem
+                  key={cat.folder}
+                  disabled={currentFolder === cat.folder}
+                  onClick={() => {
+                    if (pane.path) {
+                      void moveDocument(storage, pane.path, cat.folder, cat.entityType)
+                    }
+                  }}
+                >
+                  <span className="flex-1 truncate">{cat.label}</span>
+                  {currentFolder === cat.folder && <Check className="h-3 w-3 text-primary" />}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={currentFolder === 'manuscript'}
+                onClick={() => {
+                  if (pane.path) {
+                    void moveDocument(storage, pane.path, 'manuscript', 'chapter')
+                  }
+                }}
+              >
+                <span className="flex-1">Manuscript</span>
+                {currentFolder === 'manuscript' && <Check className="h-3 w-3 text-primary" />}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setNewCategoryOpen(true)}>
+                <FolderPlus className="h-3.5 w-3.5 text-primary" />
+                New Category &amp; Move…
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <h2 className="truncate text-sm font-semibold text-foreground">{title}</h2>
           {isSecret && (
             <span
@@ -252,6 +342,66 @@ export function EditorPane({ paneId, isActive, canClose = false }: EditorPanePro
           <span>~{readingMinutes} min read</span>
         </div>
       </div>
+
+      <NewCategoryDialog
+        open={newCategoryOpen}
+        onOpenChange={setNewCategoryOpen}
+        onCreated={(created) => {
+          if (pane.path) {
+            void moveDocument(storage, pane.path, created.folder, created.entityType)
+          }
+        }}
+      />
+
+      <Dialog
+        open={Boolean(missingLinkPrompt)}
+        onOpenChange={(open) => {
+          if (!open) setMissingLinkPrompt(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Missing Entry</DialogTitle>
+            <DialogDescription>
+              No entry named{' '}
+              <span className="font-medium text-foreground">
+                &ldquo;{missingLinkPrompt?.target}&rdquo;
+              </span>{' '}
+              exists yet. Choose a category to create it in.
+            </DialogDescription>
+          </DialogHeader>
+          {missingLinkPrompt && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Category</label>
+              <Select
+                value={missingLinkPrompt.folder}
+                onValueChange={(folder) =>
+                  setMissingLinkPrompt((prev) => (prev ? { ...prev, folder } : prev))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {wikiCategories.map((cat) => (
+                    <SelectItem key={cat.folder} value={cat.folder}>
+                      Wiki / {cat.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setMissingLinkPrompt(null)}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={() => void handleConfirmCreateMissingLink()}>
+              Create Entry
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }

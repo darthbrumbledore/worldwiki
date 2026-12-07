@@ -22,7 +22,7 @@ import {
   sortEras,
   sortEventsChronologically
 } from '@/lib/timelineUtils'
-import { cn, ENTITY_TYPE_COLORS, ENTITY_TYPE_LABELS } from '@/lib/utils'
+import { cn, getEntityTypeColor, getEntityTypeLabel } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -217,11 +217,11 @@ export function TimelineView() {
                 title={`Open ${p} in Editor`}
                 className={cn(
                   'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-opacity hover:opacity-85',
-                  type ? ENTITY_TYPE_COLORS[type] : 'border-border bg-secondary text-foreground'
+                  type ? getEntityTypeColor(type) : 'border-border bg-secondary text-foreground'
                 )}
               >
                 <span>{file?.title ?? p}</span>
-                {type && <span className="opacity-70">· {ENTITY_TYPE_LABELS[type]}</span>}
+                {type && <span className="opacity-70">· {getEntityTypeLabel(type)}</span>}
                 <ExternalLink className="h-2.5 w-2.5 opacity-70" />
               </button>
             )

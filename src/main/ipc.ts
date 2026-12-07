@@ -7,7 +7,7 @@ import type { ExportService } from './export/ExportService'
 import type { McpServerService } from './mcp/McpServerService'
 import type { SnapshotService } from './git/SnapshotService'
 import type { ManuscriptExportOptions, WikiExportOptions } from '../shared/adapters/export'
-import type { VaultChangeEvent } from '../shared/types/vault'
+import type { MoveFileOptions, VaultChangeEvent } from '../shared/types/vault'
 
 export const IPC_CHANNELS = {
   OPEN_VAULT: 'vault:open',
@@ -21,6 +21,9 @@ export const IPC_CHANNELS = {
   READ_FILE: 'vault:read-file',
   WRITE_FILE: 'vault:write-file',
   DELETE_FILE: 'vault:delete-file',
+  MOVE_FILE: 'vault:move-file',
+  CREATE_FOLDER: 'vault:create-folder',
+  DELETE_FOLDER: 'vault:delete-folder',
   SAVE_ASSET: 'vault:save-asset',
   LIST_ASSETS: 'vault:list-assets',
   RESOLVE_ASSET_URL: 'vault:resolve-asset-url',
@@ -139,6 +142,21 @@ export function registerVaultIpcHandlers(
 
   ipcMain.handle(IPC_CHANNELS.DELETE_FILE, (_event, filePath: string) => {
     return vaultService.deleteFile(filePath)
+  })
+
+  ipcMain.handle(
+    IPC_CHANNELS.MOVE_FILE,
+    (_event, oldPath: string, targetFolder: string, options?: MoveFileOptions) => {
+      return vaultService.moveFile(oldPath, targetFolder, options)
+    }
+  )
+
+  ipcMain.handle(IPC_CHANNELS.CREATE_FOLDER, (_event, folderPath: string) => {
+    return vaultService.createFolder(folderPath)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.DELETE_FOLDER, (_event, folderPath: string) => {
+    return vaultService.deleteFolder(folderPath)
   })
 
   ipcMain.handle(IPC_CHANNELS.SAVE_ASSET, (_event, fileName: string, data: Uint8Array) => {

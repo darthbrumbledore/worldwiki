@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Columns2,
   EyeOff,
+  FolderPlus,
   Link2,
   Plus,
   Tag,
@@ -13,10 +14,10 @@ import { useVaultStore } from '@/store/useVaultStore'
 import type { BacklinkResult, EntityType } from '@shared/types/vault'
 import {
   cn,
-  ENTITY_TYPE_COLORS,
-  ENTITY_TYPE_LABELS,
   extractOutgoingWikilinks,
-  formatShortDate
+  formatShortDate,
+  getEntityTypeColor,
+  getEntityTypeLabel
 } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -28,13 +29,16 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { NewCategoryDialog } from '@/components/binder/NewCategoryDialog'
 
 export function RightInspector() {
   const { storage } = useAppServices()
   const activePane = useVaultStore((s) => s.activePane)
   const pane = useVaultStore((s) => s.panes[s.activePane])
   const flatFiles = useVaultStore((s) => s.flatFiles)
+  const wikiCategories = useVaultStore((s) => s.wikiCategories)
   const updatePaneFrontmatter = useVaultStore((s) => s.updatePaneFrontmatter)
+  const moveDocument = useVaultStore((s) => s.moveDocument)
   const openDocument = useVaultStore((s) => s.openDocument)
   const createDocument = useVaultStore((s) => s.createDocument)
   const resolveWikilinkPath = useVaultStore((s) => s.resolveWikilinkPath)
@@ -42,6 +46,7 @@ export function RightInspector() {
   const [titleDraft, setTitleDraft] = useState('')
   const [newTag, setNewTag] = useState('')
   const [backlinks, setBacklinks] = useState<BacklinkResult[]>([])
+  const [newCategoryOpen, setNewCategoryOpen] = useState(false)
 
   const docTitle = typeof pane.frontmatter?.title === 'string' ? pane.frontmatter.title : ''
   const docId = typeof pane.frontmatter?.id === 'string' ? pane.frontmatter.id : ''
@@ -78,6 +83,28 @@ export function RightInspector() {
       active = false
     }
   }, [storage, pane.path, docId, docTitle, flatFiles])
+
+  const currentFolder = pane.path ? pane.path.split('/').slice(0, -1).join('/') : ''
+
+  const typeOptions = useMemo(() => {
+    const base: Array<{ value: EntityType; label: string }> = [
+      ...wikiCategories.map((c) => ({
+        value: c.entityType,
+        label: getEntityTypeLabel(c.entityType, wikiCategories)
+      })),
+      { value: 'chapter', label: 'Chapter' },
+      { value: 'scene', label: 'Scene' }
+    ]
+    if (docType && !base.some((o) => o.value === docType)) {
+      base.push({ value: docType, label: getEntityTypeLabel(docType, wikiCategories) })
+    }
+    const seen = new Set<string>()
+    return base.filter((o) => {
+      if (seen.has(o.value)) return false
+      seen.add(o.value)
+      return true
+    })
+  }, [wikiCategories, docType])
 
   const outgoingLinks = useMemo(
     () => extractOutgoingWikilinks(pane.content),
@@ -149,6 +176,43 @@ export function RightInspector() {
           />
         </div>
 
+        {/* Category / Folder (moves file on disk & updates type) */}
+        <div className="space-y-1">
+          <label className="text-[11px] font-medium text-muted-foreground">Category</label>
+          <Select
+            value={currentFolder}
+            onValueChange={(nextFolder) => {
+              if (nextFolder === '__new_category__') {
+                setNewCategoryOpen(true)
+                return
+              }
+              if (!pane.path || nextFolder === currentFolder) return
+              const matched = wikiCategories.find((c) => c.folder === nextFolder)
+              const nextType =
+                nextFolder === 'manuscript' ? 'chapter' : (matched?.entityType ?? 'lore')
+              void moveDocument(storage, pane.path, nextFolder, nextType)
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {wikiCategories.map((cat) => (
+                <SelectItem key={cat.folder} value={cat.folder}>
+                  Wiki / {cat.label}
+                </SelectItem>
+              ))}
+              <SelectItem value="manuscript">Manuscript</SelectItem>
+              <SelectItem value="__new_category__">
+                <span className="inline-flex items-center gap-1.5 text-primary">
+                  <FolderPlus className="h-3.5 w-3.5" />
+                  New Category &amp; Move…
+                </span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
         {/* Entity Type & Manuscript Order */}
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
@@ -163,13 +227,11 @@ export function RightInspector() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="character">Character</SelectItem>
-                <SelectItem value="location">Location</SelectItem>
-                <SelectItem value="faction">Faction</SelectItem>
-                <SelectItem value="item">Item</SelectItem>
-                <SelectItem value="lore">Lore</SelectItem>
-                <SelectItem value="chapter">Chapter</SelectItem>
-                <SelectItem value="scene">Scene</SelectItem>
+                {typeOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -330,10 +392,10 @@ export function RightInspector() {
                 <span
                   className={cn(
                     'mt-1 inline-block rounded border px-1 py-0 text-[9px] font-medium',
-                    ENTITY_TYPE_COLORS[bl.sourceType]
+                    getEntityTypeColor(bl.sourceType)
                   )}
                 >
-                  {ENTITY_TYPE_LABELS[bl.sourceType]}
+                  {getEntityTypeLabel(bl.sourceType, wikiCategories)}
                 </span>
                 {bl.context && (
                   <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
@@ -410,6 +472,16 @@ export function RightInspector() {
           </div>
         )}
       </div>
+
+      <NewCategoryDialog
+        open={newCategoryOpen}
+        onOpenChange={setNewCategoryOpen}
+        onCreated={(created) => {
+          if (pane.path) {
+            void moveDocument(storage, pane.path, created.folder, created.entityType)
+          }
+        }}
+      />
     </aside>
   )
 }

@@ -2,7 +2,7 @@ import React from 'react'
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import { EyeOff, FileText } from 'lucide-react'
 import type { BoardNodeData } from '@shared/types/boards'
-import { cn, ENTITY_TYPE_COLORS, ENTITY_TYPE_LABELS } from '@/lib/utils'
+import { cn, getEntityTypeColor, getEntityTypeLabel } from '@/lib/utils'
 
 export type EntityFlowNode = Node<BoardNodeData, 'entityCard'>
 
@@ -49,10 +49,10 @@ export function EntityNode({ data, selected }: NodeProps<EntityFlowNode>) {
           <span
             className={cn(
               'rounded border px-1.5 py-0 text-[9px] font-semibold uppercase tracking-wide',
-              ENTITY_TYPE_COLORS[entityType]
+              getEntityTypeColor(entityType)
             )}
           >
-            {ENTITY_TYPE_LABELS[entityType]}
+            {getEntityTypeLabel(entityType)}
           </span>
         ) : (
           <span className="rounded border border-border bg-secondary px-1.5 py-0 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">

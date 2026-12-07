@@ -9,6 +9,8 @@ import type {
   DocumentFrontmatter,
   EntityType,
   FileNode,
+  MoveFileOptions,
+  MoveFileResult,
   SearchResult,
   VaultChangeEvent,
   VaultInfo,
@@ -39,11 +41,46 @@ const VAULT_DIRECTORIES = [
 
 type VaultChangeListener = (event: VaultChangeEvent) => void
 
+const INTERNAL_WRITE_SUPPRESS_MS = 2000
+
+const BUILTIN_WIKI_FOLDERS = new Set([
+  'wiki/characters',
+  'wiki/locations',
+  'wiki/factions',
+  'wiki/items',
+  'wiki/lore'
+])
+
 export class VaultService {
   private currentVault: VaultInfo | null = null
   private index: VaultIndex | null = null
   private watcher: VaultWatcher | null = null
   private listeners = new Set<VaultChangeListener>()
+  /** Suppresses duplicate chokidar watcher echoes triggered by our own writes/moves/deletes */
+  private recentInternalOps = new Map<string, number>()
+
+  private markInternalOp(relPath: string): void {
+    const now = Date.now()
+    this.recentInternalOps.set(relPath, now)
+    // Prune stale entries occasionally
+    if (this.recentInternalOps.size > 200) {
+      for (const [k, ts] of this.recentInternalOps.entries()) {
+        if (now - ts > INTERNAL_WRITE_SUPPRESS_MS * 2) {
+          this.recentInternalOps.delete(k)
+        }
+      }
+    }
+  }
+
+  private isRecentInternalOp(relPath: string): boolean {
+    const ts = this.recentInternalOps.get(relPath)
+    if (ts === undefined) return false
+    if (Date.now() - ts <= INTERNAL_WRITE_SUPPRESS_MS) {
+      return true
+    }
+    this.recentInternalOps.delete(relPath)
+    return false
+  }
 
   getCurrentVault(): VaultInfo | null {
     return this.currentVault
@@ -93,13 +130,17 @@ export class VaultService {
 
     this.watcher = new VaultWatcher(resolvedPath, {
       onAddOrChange: (relPath) => {
-        void this.indexSingleFile(relPath).then(() => {
-          this.emit({ type: 'change', path: relPath })
+        const safeRel = normalizeVaultRelPath(relPath)
+        if (this.isRecentInternalOp(safeRel)) return
+        void this.indexSingleFile(safeRel).then(() => {
+          this.emit({ type: 'change', path: safeRel, source: 'external' })
         })
       },
       onUnlink: (relPath) => {
-        this.index?.removeDocument(relPath)
-        this.emit({ type: 'unlink', path: relPath })
+        const safeRel = normalizeVaultRelPath(relPath)
+        if (this.isRecentInternalOp(safeRel)) return
+        this.index?.removeDocument(safeRel)
+        this.emit({ type: 'unlink', path: safeRel, source: 'external' })
       }
     })
     this.watcher.start()
@@ -411,12 +452,14 @@ Start writing here. Type \`[[\` anywhere to link or create a World Bible entry, 
       }
     }
 
+    this.markInternalOp(safeRel)
     await fs.mkdir(path.dirname(absPath), { recursive: true })
     const serialized = matter.stringify(content, cleanFm)
     await fs.writeFile(absPath, serialized, 'utf-8')
+    this.markInternalOp(safeRel)
 
     await this.indexSingleFile(safeRel)
-    this.emit({ type: 'change', path: safeRel })
+    this.emit({ type: 'change', path: safeRel, source: 'internal' })
   }
 
   async deleteFile(relPath: string): Promise<void> {
@@ -424,9 +467,209 @@ Start writing here. Type \`[[\` anywhere to link or create a World Bible entry, 
     const safeRel = normalizeVaultRelPath(relPath)
     const absPath = resolveInsideVault(vault.path, safeRel)
 
+    this.markInternalOp(safeRel)
     await fs.rm(absPath, { force: true })
     index.removeDocument(safeRel)
-    this.emit({ type: 'unlink', path: safeRel })
+    this.emit({ type: 'unlink', path: safeRel, source: 'internal' })
+  }
+
+  async moveFile(
+    oldRelPath: string,
+    targetFolder: string,
+    options?: MoveFileOptions
+  ): Promise<MoveFileResult> {
+    const { vault, index } = this.ensureVault()
+    const safeOld = normalizeVaultRelPath(oldRelPath)
+    const safeFolder = normalizeVaultRelPath(targetFolder).replace(/\/+$/, '')
+    if (!safeFolder) {
+      throw new Error('Target folder cannot be empty.')
+    }
+
+    const oldAbs = resolveInsideVault(vault.path, safeOld)
+    if (!fsSync.existsSync(oldAbs)) {
+      throw new Error(`File not found: ${safeOld}`)
+    }
+
+    const currentDir = path.posix.dirname(safeOld)
+    const targetType = options?.newEntityType ?? inferEntityTypeFromPath(`${safeFolder}/entry.md`)
+
+    const raw = await fs.readFile(oldAbs, 'utf-8')
+    const parsed = matter(raw)
+    const existingFm = normalizeFrontmatter(parsed.data as Record<string, unknown>, safeOld)
+    const content = parsed.content ?? ''
+
+    // If staying in the exact same folder, just update frontmatter.type in place
+    if (currentDir === safeFolder) {
+      const updatedFm: Record<string, unknown> = {
+        ...existingFm,
+        type: targetType
+      }
+      await this.writeFile(safeOld, updatedFm, content)
+      return { oldPath: safeOld, newPath: safeOld }
+    }
+
+    const targetDirAbs = resolveInsideVault(vault.path, safeFolder)
+    await fs.mkdir(targetDirAbs, { recursive: true })
+
+    // Compute clean destination filename (strip manuscript numeric prefix when moving into wiki/)
+    const oldBase = path.posix.basename(safeOld, '.md')
+    const cleanBase =
+      currentDir === 'manuscript' && safeFolder.startsWith('wiki/')
+        ? oldBase.replace(/^\d+-/, '') || oldBase
+        : oldBase
+
+    let nextOrder = existingFm.order
+    let prefix = ''
+    if (safeFolder === 'manuscript') {
+      const allDocs = Array.from(index.getAllDocuments().values()).filter((d) =>
+        d.path.startsWith('manuscript/')
+      )
+      const maxOrder = allDocs.reduce((m, d) => Math.max(m, d.order ?? 0), 0)
+      nextOrder = maxOrder + 1
+      prefix = `${String(nextOrder).padStart(2, '0')}-`
+    } else if (currentDir === 'manuscript') {
+      nextOrder = undefined
+    }
+
+    let candidateRel = `${safeFolder}/${prefix}${cleanBase}.md`
+    let suffix = 2
+    while (fsSync.existsSync(resolveInsideVault(vault.path, candidateRel))) {
+      candidateRel = `${safeFolder}/${prefix}${cleanBase}-${suffix}.md`
+      suffix += 1
+    }
+
+    const updatedFm: Record<string, unknown> = {
+      ...existingFm,
+      type: targetType,
+      order: nextOrder,
+      updated: new Date().toISOString()
+    }
+    const cleanFm: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(updatedFm)) {
+      if (v !== undefined) cleanFm[k] = v
+    }
+
+    const newAbs = resolveInsideVault(vault.path, candidateRel)
+    this.markInternalOp(safeOld)
+    this.markInternalOp(candidateRel)
+
+    const serialized = matter.stringify(content, cleanFm)
+    await fs.writeFile(newAbs, serialized, 'utf-8')
+    await fs.rm(oldAbs, { force: true })
+    this.markInternalOp(safeOld)
+    this.markInternalOp(candidateRel)
+
+    index.removeDocument(safeOld)
+    await this.indexSingleFile(candidateRel)
+
+    // Keep linked file paths synchronized in maps, timelines, and relationship boards
+    await this.rewriteVaultJsonPathReferences(safeOld, candidateRel)
+
+    this.emit({ type: 'change', path: candidateRel, source: 'internal' })
+    return { oldPath: safeOld, newPath: candidateRel }
+  }
+
+  async createFolder(folderRelPath: string): Promise<void> {
+    const { vault } = this.ensureVault()
+    const safeRel = normalizeVaultRelPath(folderRelPath).replace(/\/+$/, '')
+    if (!safeRel) throw new Error('Folder path cannot be empty.')
+    const absPath = resolveInsideVault(vault.path, safeRel)
+    await fs.mkdir(absPath, { recursive: true })
+    this.emit({ type: 'change', path: safeRel, source: 'internal' })
+  }
+
+  async deleteFolder(folderRelPath: string): Promise<void> {
+    const { vault } = this.ensureVault()
+    const safeRel = normalizeVaultRelPath(folderRelPath).replace(/\/+$/, '')
+    if (!safeRel.startsWith('wiki/') || BUILTIN_WIKI_FOLDERS.has(safeRel)) {
+      throw new Error('Only custom folders inside wiki/ can be removed.')
+    }
+    const absPath = resolveInsideVault(vault.path, safeRel)
+    if (!fsSync.existsSync(absPath)) return
+    const entries = await fs.readdir(absPath)
+    if (entries.length > 0) {
+      throw new Error('Category is not empty. Move or delete its entries first.')
+    }
+    await fs.rmdir(absPath)
+    this.emit({ type: 'change', path: safeRel, source: 'internal' })
+  }
+
+  private async rewriteVaultJsonPathReferences(oldPath: string, newPath: string): Promise<void> {
+    // 1. Maps (.vault/maps.json)
+    try {
+      const mapsData = await this.readJsonFile<{
+        maps?: Array<{ pins?: Array<{ linkedFilePath?: string }> }>
+      }>('.vault/maps.json')
+      if (mapsData?.maps) {
+        let changed = false
+        for (const map of mapsData.maps) {
+          for (const pin of map.pins ?? []) {
+            if (pin.linkedFilePath === oldPath) {
+              pin.linkedFilePath = newPath
+              changed = true
+            }
+          }
+        }
+        if (changed) {
+          await this.writeJsonFile('.vault/maps.json', mapsData)
+        }
+      }
+    } catch {
+      // Ignore malformed/absent maps.json
+    }
+
+    // 2. Timelines (timelines/timelines.json)
+    try {
+      const timelinesData = await this.readJsonFile<{
+        timelines?: Array<{ events?: Array<{ linkedFilePaths?: string[] }> }>
+      }>('timelines/timelines.json')
+      if (timelinesData?.timelines) {
+        let changed = false
+        for (const tl of timelinesData.timelines) {
+          for (const ev of tl.events ?? []) {
+            if (Array.isArray(ev.linkedFilePaths)) {
+              const updated = ev.linkedFilePaths.map((p) => (p === oldPath ? newPath : p))
+              if (updated.some((p, i) => p !== ev.linkedFilePaths![i])) {
+                ev.linkedFilePaths = updated
+                changed = true
+              }
+            }
+          }
+        }
+        if (changed) {
+          await this.writeJsonFile('timelines/timelines.json', timelinesData)
+        }
+      }
+    } catch {
+      // Ignore malformed/absent timelines.json
+    }
+
+    // 3. Relationship Boards (.vault/boards.json)
+    try {
+      const boardsData = await this.readJsonFile<{
+        boards?: Array<{
+          nodes?: Array<{ data?: { entityPath?: string; entityType?: string } }>
+        }>
+      }>('.vault/boards.json')
+      if (boardsData?.boards) {
+        let changed = false
+        const inferredType = inferEntityTypeFromPath(newPath)
+        for (const board of boardsData.boards) {
+          for (const node of board.nodes ?? []) {
+            if (node.data?.entityPath === oldPath) {
+              node.data.entityPath = newPath
+              node.data.entityType = inferredType
+              changed = true
+            }
+          }
+        }
+        if (changed) {
+          await this.writeJsonFile('.vault/boards.json', boardsData)
+        }
+      }
+    } catch {
+      // Ignore malformed/absent boards.json
+    }
   }
 
   async saveAsset(fileName: string, data: Uint8Array): Promise<string> {
@@ -515,6 +758,11 @@ function inferEntityTypeFromPath(relPath: string): EntityType {
   if (relPath.startsWith('wiki/locations/')) return 'location'
   if (relPath.startsWith('wiki/factions/')) return 'faction'
   if (relPath.startsWith('wiki/items/')) return 'item'
+  if (relPath.startsWith('wiki/lore/')) return 'lore'
+  const customMatch = /^wiki\/([^/]+)\//.exec(relPath)
+  if (customMatch?.[1]) {
+    return customMatch[1].toLowerCase()
+  }
   return 'lore'
 }
 
@@ -526,20 +774,15 @@ function normalizeFrontmatter(
     .replace(/[-_]+/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
 
-  const validTypes: EntityType[] = [
-    'character',
-    'location',
-    'faction',
-    'item',
-    'lore',
-    'chapter',
-    'scene'
-  ]
-
-  const rawType = typeof raw.type === 'string' ? raw.type.toLowerCase() : ''
-  const type: EntityType = validTypes.includes(rawType as EntityType)
-    ? (rawType as EntityType)
-    : inferEntityTypeFromPath(relPath)
+  const rawType =
+    typeof raw.type === 'string'
+      ? raw.type
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+      : ''
+  const type: EntityType = rawType ? (rawType as EntityType) : inferEntityTypeFromPath(relPath)
 
   const tags = Array.isArray(raw.tags)
     ? raw.tags.map((t) => String(t).trim()).filter(Boolean)

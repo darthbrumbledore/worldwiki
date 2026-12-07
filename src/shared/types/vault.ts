@@ -1,4 +1,4 @@
-export type EntityType =
+export type BuiltinEntityType =
   | 'character'
   | 'location'
   | 'faction'
@@ -7,9 +7,25 @@ export type EntityType =
   | 'chapter'
   | 'scene'
 
-export type WikiCategory = 'characters' | 'locations' | 'factions' | 'items' | 'lore'
+export type EntityType = BuiltinEntityType | (string & {})
 
-export const WIKI_CATEGORY_TO_ENTITY_TYPE: Record<WikiCategory, EntityType> = {
+export type BuiltinWikiCategory = 'characters' | 'locations' | 'factions' | 'items' | 'lore'
+export type WikiCategory = BuiltinWikiCategory | (string & {})
+
+export interface WikiCategoryInfo {
+  /** Folder name under wiki/, e.g. "characters" or "species" */
+  slug: string
+  /** Vault-relative folder path, e.g. "wiki/species" */
+  folder: string
+  /** Human-readable display label, e.g. "Species" */
+  label: string
+  /** Default YAML frontmatter `type` value for entries in this category */
+  entityType: EntityType
+  /** True for the 5 default WorldWiki categories */
+  isBuiltin: boolean
+}
+
+export const WIKI_CATEGORY_TO_ENTITY_TYPE: Record<BuiltinWikiCategory, BuiltinEntityType> = {
   characters: 'character',
   locations: 'location',
   factions: 'faction',
@@ -17,13 +33,14 @@ export const WIKI_CATEGORY_TO_ENTITY_TYPE: Record<WikiCategory, EntityType> = {
   lore: 'lore'
 }
 
-export const ENTITY_TYPE_TO_WIKI_CATEGORY: Partial<Record<EntityType, WikiCategory>> = {
-  character: 'characters',
-  location: 'locations',
-  faction: 'factions',
-  item: 'items',
-  lore: 'lore'
-}
+export const ENTITY_TYPE_TO_WIKI_CATEGORY: Partial<Record<BuiltinEntityType, BuiltinWikiCategory>> =
+  {
+    character: 'characters',
+    location: 'locations',
+    faction: 'factions',
+    item: 'items',
+    lore: 'lore'
+  }
 
 export interface DocumentFrontmatter {
   id: string
@@ -89,6 +106,17 @@ export interface VaultChangeEvent {
   type: VaultChangeType
   /** Vault-relative POSIX path when applicable */
   path?: string
+  /** Whether the change originated from an in-app write vs external disk watcher */
+  source?: 'internal' | 'external'
+}
+
+export interface MoveFileOptions {
+  newEntityType?: EntityType
+}
+
+export interface MoveFileResult {
+  oldPath: string
+  newPath: string
 }
 
 export interface LinkGraphNode {

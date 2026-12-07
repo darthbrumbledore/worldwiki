@@ -2,6 +2,8 @@ import type {
   BacklinkResult,
   DocumentData,
   FileNode,
+  MoveFileOptions,
+  MoveFileResult,
   SearchResult,
   VaultChangeEvent,
   VaultInfo,
@@ -20,6 +22,13 @@ export interface StorageAdapter {
   readFile(path: string): Promise<DocumentData>
   writeFile(path: string, frontmatter: Record<string, unknown>, content: string): Promise<void>
   deleteFile(path: string): Promise<void>
+  moveFile?(
+    oldPath: string,
+    targetFolder: string,
+    options?: MoveFileOptions
+  ): Promise<MoveFileResult>
+  createFolder?(folderPath: string): Promise<void>
+  deleteFolder?(folderPath: string): Promise<void>
   /** Saves binary asset into /assets and returns vault-relative path like "/assets/map.png" */
   saveAsset(fileName: string, data: Uint8Array): Promise<string>
   /** Lists vault-relative asset paths inside /assets (e.g. ["/assets/world-map.png"]) */

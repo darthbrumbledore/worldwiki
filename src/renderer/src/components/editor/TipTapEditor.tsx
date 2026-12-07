@@ -7,6 +7,7 @@ import { Placeholder } from '@tiptap/extensions'
 import { useAppServices } from '@/context/AppServicesContext'
 import { useVaultStore } from '@/store/useVaultStore'
 import { usePreferencesStore } from '@/store/usePreferencesStore'
+import { normalizeMarkdownForComparison } from '@/lib/utils'
 import { WikiLinkNode } from './extensions/WikiLinkNode'
 import { VaultImageNode } from './extensions/VaultImageNode'
 import { SecretBlockNode } from './extensions/SecretBlockNode'
@@ -49,14 +50,19 @@ export function TipTapEditor({
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
 
+  const onFocusPaneRef = useRef(onFocusPane)
+  onFocusPaneRef.current = onFocusPane
+
   const onOpenWikilinkRef = useRef(onOpenWikilink)
   onOpenWikilinkRef.current = onOpenWikilink
 
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null)
   const isSyncingFromProps = useRef(false)
   const lastAppliedKey = useRef(`${documentPath}:${revision}`)
+  const lastDocPathRef = useRef(documentPath)
 
   const uploadAndInsertImage = useCallback(
-    async (file: File, editorInstance: ReturnType<typeof useEditor>) => {
+    async (file: File, editorInstance: ReturnType<typeof useEditor> | null) => {
       if (!editorInstance || !file.type.startsWith('image/')) return
       const buffer = await file.arrayBuffer()
       const relativeAssetPath = await storage.saveAsset(file.name, new Uint8Array(buffer))
@@ -109,7 +115,7 @@ export function TipTapEditor({
     editorProps: {
       handleDOMEvents: {
         focus: () => {
-          onFocusPane()
+          onFocusPaneRef.current()
           return false
         },
         click: (_view, event) => {
@@ -144,7 +150,7 @@ export function TipTapEditor({
         if (files.length === 0) return false
         event.preventDefault()
         for (const file of files) {
-          void uploadAndInsertImage(file, editor)
+          void uploadAndInsertImage(file, editorRef.current)
         }
         return true
       },
@@ -155,7 +161,7 @@ export function TipTapEditor({
         if (files.length === 0) return false
         event.preventDefault()
         for (const file of files) {
-          void uploadAndInsertImage(file, editor)
+          void uploadAndInsertImage(file, editorRef.current)
         }
         return true
       }
@@ -167,13 +173,12 @@ export function TipTapEditor({
     },
     onSelectionUpdate: ({ editor: ed }) => {
       const { from, to } = ed.state.selection
-      if (from === to) {
-        setSelectedText('')
-      } else {
-        setSelectedText(ed.state.doc.textBetween(from, to, ' ').trim())
-      }
+      const next = from === to ? '' : ed.state.doc.textBetween(from, to, ' ').trim()
+      setSelectedText((prev) => (prev === next ? prev : next))
     }
   })
+
+  editorRef.current = editor
 
   // Sync external document switches or reloads from disk into TipTap
   useEffect(() => {
@@ -181,9 +186,27 @@ export function TipTapEditor({
     const key = `${documentPath}:${revision}`
     if (key === lastAppliedKey.current) return
 
+    const isSameDocument = documentPath === lastDocPathRef.current
     lastAppliedKey.current = key
+    lastDocPathRef.current = documentPath
+
+    // Skip resetting TipTap if normalized markdown is already identical (e.g. after moving category
+    // or harmless trailing newline normalization from disk) — keeps cursor and undo stack intact!
+    const currentMd = editor.getMarkdown()
+    if (normalizeMarkdownForComparison(currentMd) === normalizeMarkdownForComparison(content)) {
+      return
+    }
+
+    const wasFocused = editor.isFocused
+    const prevPos = editor.state.selection.from
+
     isSyncingFromProps.current = true
     editor.commands.setContent(content, { contentType: 'markdown', emitUpdate: false })
+    if (isSameDocument && wasFocused) {
+      const maxPos = editor.state.doc.content.size
+      const clamped = Math.max(0, Math.min(prevPos, maxPos))
+      editor.commands.setTextSelection(clamped)
+    }
     isSyncingFromProps.current = false
   }, [editor, documentPath, revision, content])
 
@@ -221,8 +244,18 @@ export function TipTapEditor({
       />
 
       <div
-        className="relative min-h-0 flex-1 overflow-y-auto"
+        className="relative min-h-0 flex-1 cursor-text overflow-y-auto"
         onDragLeave={() => setIsDraggingImage(false)}
+        onMouseDown={(e) => {
+          if (sourceMode || !editor) return
+          // Clicking empty canvas space below/beside the prose block should keep focus in the editor
+          const target = e.target as HTMLElement | null
+          if (target && !target.closest('.tiptap')) {
+            e.preventDefault()
+            onFocusPaneRef.current()
+            editor.commands.focus('end')
+          }
+        }}
       >
         {isDraggingImage && (
           <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/10 backdrop-blur-[1px]">
@@ -241,8 +274,8 @@ export function TipTapEditor({
             className="h-full min-h-full w-full resize-none bg-transparent px-8 py-6 font-mono text-sm leading-relaxed text-foreground outline-none"
           />
         ) : (
-          <div className="worldwiki-editor mx-auto px-8 py-7">
-            <EditorContent editor={editor} />
+          <div className="worldwiki-editor mx-auto min-h-full px-8 py-7">
+            <EditorContent editor={editor} className="min-h-full" />
           </div>
         )}
       </div>

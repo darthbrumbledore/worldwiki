@@ -4,7 +4,7 @@ import { useAppServices } from '@/context/AppServicesContext'
 import { useVaultStore } from '@/store/useVaultStore'
 import type { CustomIconSet, MapLayer, MapPin } from '@shared/types/maps'
 import { BUILTIN_MAP_ICONS } from '@/lib/mapIcons'
-import { cn, ENTITY_TYPE_LABELS } from '@/lib/utils'
+import { cn, getEntityTypeLabel } from '@/lib/utils'
 import {
   Dialog,
   DialogContent,
@@ -158,7 +158,7 @@ export function PinEditorDialog({
                       <span>{file.title ?? file.name}</span>
                       {file.entityType && (
                         <span className="ml-2 text-muted-foreground">
-                          ({ENTITY_TYPE_LABELS[file.entityType]})
+                          ({getEntityTypeLabel(file.entityType)})
                         </span>
                       )}
                     </SelectItem>

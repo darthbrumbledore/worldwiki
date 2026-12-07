@@ -3,6 +3,8 @@ import type {
   BacklinkResult,
   DocumentData,
   FileNode,
+  MoveFileOptions,
+  MoveFileResult,
   SearchResult,
   VaultChangeEvent,
   VaultInfo,
@@ -30,6 +32,9 @@ export interface ElectronAPI {
     readFile(path: string): Promise<DocumentData>
     writeFile(path: string, frontmatter: Record<string, unknown>, content: string): Promise<void>
     deleteFile(path: string): Promise<void>
+    moveFile(oldPath: string, targetFolder: string, options?: MoveFileOptions): Promise<MoveFileResult>
+    createFolder(folderPath: string): Promise<void>
+    deleteFolder(folderPath: string): Promise<void>
     saveAsset(fileName: string, data: Uint8Array): Promise<string>
     listAssets(): Promise<string[]>
     resolveAssetUrl(relativePath: string): Promise<string>
@@ -81,6 +86,10 @@ const electronAPI: ElectronAPI = {
     writeFile: (filePath: string, frontmatter: Record<string, unknown>, content: string) =>
       ipcRenderer.invoke('vault:write-file', filePath, frontmatter, content),
     deleteFile: (filePath: string) => ipcRenderer.invoke('vault:delete-file', filePath),
+    moveFile: (oldPath: string, targetFolder: string, options?: MoveFileOptions) =>
+      ipcRenderer.invoke('vault:move-file', oldPath, targetFolder, options),
+    createFolder: (folderPath: string) => ipcRenderer.invoke('vault:create-folder', folderPath),
+    deleteFolder: (folderPath: string) => ipcRenderer.invoke('vault:delete-folder', folderPath),
     saveAsset: (fileName: string, data: Uint8Array) =>
       ipcRenderer.invoke('vault:save-asset', fileName, data),
     listAssets: () => ipcRenderer.invoke('vault:list-assets'),

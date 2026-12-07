@@ -4,7 +4,7 @@ import { useAppServices } from '@/context/AppServicesContext'
 import { useVaultStore } from '@/store/useVaultStore'
 import { useMapsStore } from '@/store/useMapsStore'
 import type { SearchResult } from '@shared/types/vault'
-import { cn, ENTITY_TYPE_COLORS, ENTITY_TYPE_LABELS } from '@/lib/utils'
+import { cn, getEntityTypeColor, getEntityTypeLabel } from '@/lib/utils'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 export function SearchModal() {
@@ -144,10 +144,10 @@ export function SearchModal() {
                       <span
                         className={cn(
                           'shrink-0 rounded border px-1.5 py-0 text-[10px] font-medium',
-                          ENTITY_TYPE_COLORS[item.entityType]
+                          getEntityTypeColor(item.entityType)
                         )}
                       >
-                        {ENTITY_TYPE_LABELS[item.entityType]}
+                        {getEntityTypeLabel(item.entityType)}
                       </span>
                       {item.secret && <EyeOff className="h-3 w-3 shrink-0 text-rose-400" />}
                     </div>

@@ -15,13 +15,37 @@ export interface ExportableDocument {
   content: string
 }
 
-const WIKI_CATEGORY_ORDER: Array<{ type: EntityType; heading: string }> = [
+const BUILTIN_WIKI_CATEGORY_ORDER: Array<{ type: EntityType; heading: string }> = [
   { type: 'character', heading: 'Characters' },
   { type: 'location', heading: 'Locations' },
   { type: 'faction', heading: 'Factions' },
   { type: 'item', heading: 'Items' },
   { type: 'lore', heading: 'Lore' }
 ]
+
+function formatCategoryHeading(type: string): string {
+  return type
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+function getOrderedWikiCategories(
+  docs: ExportableDocument[]
+): Array<{ type: EntityType; heading: string }> {
+  const knownTypes = new Set<string>(BUILTIN_WIKI_CATEGORY_ORDER.map((c) => c.type))
+  const customTypes = Array.from(
+    new Set(
+      docs
+        .map((d) => d.type)
+        .filter((t) => t && !knownTypes.has(t) && t !== 'chapter' && t !== 'scene')
+    )
+  ).sort((a, b) => a.localeCompare(b))
+
+  return [
+    ...BUILTIN_WIKI_CATEGORY_ORDER,
+    ...customTypes.map((type) => ({ type, heading: formatCategoryHeading(type) }))
+  ]
+}
 
 /**
  * Strips `:::secret ... :::` spoiler/DM blocks from Markdown prose.
@@ -126,9 +150,11 @@ export function buildWikiMarkdown(
     return lines.join('\n')
   }
 
+  const categories = getOrderedWikiCategories(included)
+
   // Table of Contents
   lines.push('## Table of Contents', '')
-  for (const cat of WIKI_CATEGORY_ORDER) {
+  for (const cat of categories) {
     const entries = included
       .filter((d) => d.type === cat.type)
       .sort((a, b) => a.title.localeCompare(b.title))
@@ -149,7 +175,7 @@ export function buildWikiMarkdown(
   lines.push('---', '')
 
   // Full Entries
-  for (const cat of WIKI_CATEGORY_ORDER) {
+  for (const cat of categories) {
     const entries = included
       .filter((d) => d.type === cat.type)
       .sort((a, b) => a.title.localeCompare(b.title))

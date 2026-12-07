@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { BookmarkPlus } from 'lucide-react'
 import { useAppServices } from '@/context/AppServicesContext'
 import { useVaultStore } from '@/store/useVaultStore'
-import type { EntityType } from '@shared/types/vault'
 import type { SourceCitation } from '@shared/types/ai'
 import { slugify } from '@/lib/utils'
 import {
@@ -31,14 +30,6 @@ interface SaveToWikiDialogProps {
   citations?: SourceCitation[]
 }
 
-const WIKI_DESTINATIONS: Array<{ folder: string; label: string; type: EntityType }> = [
-  { folder: 'wiki/lore', label: 'Wiki / Lore', type: 'lore' },
-  { folder: 'wiki/locations', label: 'Wiki / Locations', type: 'location' },
-  { folder: 'wiki/characters', label: 'Wiki / Characters', type: 'character' },
-  { folder: 'wiki/factions', label: 'Wiki / Factions', type: 'faction' },
-  { folder: 'wiki/items', label: 'Wiki / Items', type: 'item' }
-]
-
 export function SaveToWikiDialog({
   open,
   onOpenChange,
@@ -48,9 +39,20 @@ export function SaveToWikiDialog({
 }: SaveToWikiDialogProps) {
   const { storage } = useAppServices()
   const flatFiles = useVaultStore((s) => s.flatFiles)
+  const wikiCategories = useVaultStore((s) => s.wikiCategories)
   const refreshFileTree = useVaultStore((s) => s.refreshFileTree)
   const openDocument = useVaultStore((s) => s.openDocument)
   const activePane = useVaultStore((s) => s.activePane)
+
+  const wikiDestinations = useMemo(
+    () =>
+      wikiCategories.map((cat) => ({
+        folder: cat.folder,
+        label: `Wiki / ${cat.label}`,
+        type: cat.entityType
+      })),
+    [wikiCategories]
+  )
 
   const [title, setTitle] = useState(initialTitle)
   const [folder, setFolder] = useState('wiki/lore')
@@ -70,7 +72,10 @@ export function SaveToWikiDialog({
 
     setIsSaving(true)
     try {
-      const dest = WIKI_DESTINATIONS.find((d) => d.folder === folder) ?? WIKI_DESTINATIONS[0]
+      const dest =
+        wikiDestinations.find((d) => d.folder === folder) ??
+        wikiDestinations.find((d) => d.folder === 'wiki/lore') ??
+        wikiDestinations[0]
       const existingPaths = new Set(flatFiles.map((f) => f.path))
       const slug = slugify(cleanTitle)
       let relPath = `${dest.folder}/${slug}.md`
@@ -136,7 +141,7 @@ export function SaveToWikiDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {WIKI_DESTINATIONS.map((dest) => (
+                {wikiDestinations.map((dest) => (
                   <SelectItem key={dest.folder} value={dest.folder}>
                     {dest.label}
                   </SelectItem>

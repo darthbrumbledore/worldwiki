@@ -1,6 +1,6 @@
 {
   "name": "worldwiki",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Local-first worldbuilding and writing suite (Electron + React + TypeScript)",
   "main": "./out/main/index.js",
   "homepage": "https://github.com/darthbrumbledore/worldwiki",

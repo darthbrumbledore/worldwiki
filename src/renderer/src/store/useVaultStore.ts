@@ -1,7 +1,19 @@
 import { create } from 'zustand'
 import type { StorageAdapter } from '@shared/adapters'
-import type { EntityType, FileNode, VaultChangeEvent, VaultInfo } from '@shared/types/vault'
-import { flattenFileTree, slugify } from '@/lib/utils'
+import type {
+  EntityType,
+  FileNode,
+  VaultChangeEvent,
+  VaultInfo,
+  WikiCategoryInfo
+} from '@shared/types/vault'
+import {
+  BUILTIN_WIKI_CATEGORIES,
+  flattenFileTree,
+  formatCategoryLabel,
+  normalizeMarkdownForComparison,
+  slugify
+} from '@/lib/utils'
 import { useMapsStore } from './useMapsStore'
 import { useTimelinesStore } from './useTimelinesStore'
 import { useBoardsStore } from './useBoardsStore'
@@ -53,6 +65,7 @@ interface VaultStoreState {
   vaultOpenRevision: number
   fileTree: FileNode[]
   flatFiles: FileNode[]
+  wikiCategories: WikiCategoryInfo[]
   isLoadingVault: boolean
   errorMessage: string | null
 
@@ -89,6 +102,14 @@ interface VaultStoreState {
 
   createDocument: (storage: StorageAdapter, options: CreateDocumentOptions) => Promise<string>
   deleteDocument: (storage: StorageAdapter, filePath: string) => Promise<void>
+  moveDocument: (
+    storage: StorageAdapter,
+    filePath: string,
+    targetFolder: string,
+    newEntityType?: EntityType
+  ) => Promise<string>
+  createCategory: (storage: StorageAdapter, label: string) => Promise<WikiCategoryInfo>
+  deleteCategory: (storage: StorageAdapter, slug: string) => Promise<void>
   reorderManuscript: (
     storage: StorageAdapter,
     filePath: string,
@@ -117,6 +138,7 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
   vaultOpenRevision: 0,
   fileTree: [],
   flatFiles: [],
+  wikiCategories: [...BUILTIN_WIKI_CATEGORIES],
   isLoadingVault: false,
   errorMessage: null,
 
@@ -289,6 +311,7 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
       vault: null,
       fileTree: [],
       flatFiles: [],
+      wikiCategories: [...BUILTIN_WIKI_CATEGORIES],
       panes: { primary: createEmptyPane(), secondary: createEmptyPane() },
       activePane: 'primary',
       activeView: 'editor',
@@ -301,7 +324,9 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
   refreshFileTree: async (storage) => {
     const tree = await storage.listFiles()
     const flat = flattenFileTree(tree)
-    set({ fileTree: tree, flatFiles: flat })
+    const savedCustomMeta = await loadCustomCategoriesMeta(storage)
+    const wikiCategories = buildWikiCategories(tree, savedCustomMeta)
+    set({ fileTree: tree, flatFiles: flat, wikiCategories })
     return flat
   },
 
@@ -529,6 +554,112 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
     await get().refreshFileTree(storage)
   },
 
+  moveDocument: async (storage, filePath, targetFolder, newEntityType) => {
+    if (!storage.moveFile) {
+      throw new Error('Moving files is not supported by this storage adapter.')
+    }
+
+    // Flush unsaved edits in any open pane showing this document before moving on disk
+    const currentPanes = get().panes
+    for (const paneId of ['primary', 'secondary'] as const) {
+      if (currentPanes[paneId].path === filePath && currentPanes[paneId].isDirty) {
+        await get().savePane(storage, paneId)
+      }
+    }
+
+    const categories = get().wikiCategories
+    const matchedCategory = categories.find((c) => c.folder === targetFolder)
+    const resolvedType: EntityType =
+      newEntityType ??
+      matchedCategory?.entityType ??
+      (targetFolder === 'manuscript' ? 'chapter' : 'lore')
+
+    const result = await storage.moveFile(filePath, targetFolder, {
+      newEntityType: resolvedType
+    })
+
+    // Re-read frontmatter so updated order/type/timestamp stay synced without resetting editor cursor
+    let updatedFm: Record<string, unknown> | null = null
+    try {
+      const movedDoc = await storage.readFile(result.newPath)
+      updatedFm = movedDoc.frontmatter
+    } catch {
+      // Fall back to patching existing frontmatter in memory
+    }
+
+    set((prev) => {
+      const nextPanes = { ...prev.panes }
+      for (const paneId of ['primary', 'secondary'] as const) {
+        const pane = prev.panes[paneId]
+        if (pane.path === filePath) {
+          nextPanes[paneId] = {
+            ...pane,
+            path: result.newPath,
+            frontmatter: updatedFm ?? {
+              ...(pane.frontmatter ?? {}),
+              type: resolvedType
+            }
+          }
+        }
+      }
+      return { panes: nextPanes }
+    })
+
+    await get().refreshFileTree(storage)
+    return result.newPath
+  },
+
+  createCategory: async (storage, rawLabel) => {
+    if (!storage.createFolder) {
+      throw new Error('Creating folders is not supported by this storage adapter.')
+    }
+    const cleanLabel = rawLabel.trim()
+    if (!cleanLabel) {
+      throw new Error('Category name cannot be empty.')
+    }
+    const slug = slugify(cleanLabel)
+    const existing = get().wikiCategories.find((c) => c.slug === slug)
+    if (existing) {
+      return existing
+    }
+
+    const folder = `wiki/${slug}`
+    await storage.createFolder(folder)
+
+    const saved = await loadCustomCategoriesMeta(storage)
+    const nextMeta: CustomCategoryRecord[] = [
+      ...saved.filter((c) => c.slug !== slug),
+      { slug, label: cleanLabel, entityType: slug }
+    ]
+    await storage.writeJsonFile(CATEGORIES_META_PATH, { categories: nextMeta })
+    await get().refreshFileTree(storage)
+
+    return (
+      get().wikiCategories.find((c) => c.slug === slug) ?? {
+        slug,
+        folder,
+        label: cleanLabel,
+        entityType: slug,
+        isBuiltin: false
+      }
+    )
+  },
+
+  deleteCategory: async (storage, slug) => {
+    if (!storage.deleteFolder) {
+      throw new Error('Deleting folders is not supported by this storage adapter.')
+    }
+    const target = get().wikiCategories.find((c) => c.slug === slug)
+    if (!target || target.isBuiltin) {
+      throw new Error('Built-in categories cannot be deleted.')
+    }
+    await storage.deleteFolder(target.folder)
+    const saved = await loadCustomCategoriesMeta(storage)
+    const nextMeta = saved.filter((c) => c.slug !== slug)
+    await storage.writeJsonFile(CATEGORIES_META_PATH, { categories: nextMeta })
+    await get().refreshFileTree(storage)
+  },
+
   reorderManuscript: async (storage, filePath, direction) => {
     const manuscriptFiles = get()
       .flatFiles.filter((f) => f.path.startsWith('manuscript/'))
@@ -590,6 +721,16 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
     }
 
     if (event.type === 'change' && event.path) {
+      // Never re-sync the editor from our own in-app writes (prevents cursor jumps / resets)
+      if (event.source === 'internal') {
+        // Only sync if the same document is open in BOTH panes and the other clean pane drifted
+        const state = get()
+        const openMatchingPanes = (['primary', 'secondary'] as const).filter(
+          (id) => state.panes[id].path === event.path
+        )
+        if (openMatchingPanes.length <= 1) return
+      }
+
       const state = get()
       for (const paneId of ['primary', 'secondary'] as const) {
         const pane = state.panes[paneId]
@@ -597,18 +738,32 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
         if (pane.path === event.path && !pane.isDirty && !pane.isSaving) {
           try {
             const doc = await storage.readFile(event.path)
-            if (doc.content !== pane.content) {
-              set((prev) => ({
-                panes: {
-                  ...prev.panes,
-                  [paneId]: {
-                    ...prev.panes[paneId],
-                    frontmatter: doc.frontmatter,
-                    content: doc.content,
-                    revision: prev.panes[paneId].revision + 1
+            const diskNorm = normalizeMarkdownForComparison(doc.content)
+            const paneNorm = normalizeMarkdownForComparison(pane.content)
+            if (diskNorm !== paneNorm) {
+              set((prev) => {
+                const latest = prev.panes[paneId]
+                // Re-verify AFTER the async read so we never clobber keystrokes typed mid-read
+                if (
+                  latest.path !== event.path ||
+                  latest.isDirty ||
+                  latest.isSaving ||
+                  normalizeMarkdownForComparison(latest.content) === diskNorm
+                ) {
+                  return prev
+                }
+                return {
+                  panes: {
+                    ...prev.panes,
+                    [paneId]: {
+                      ...latest,
+                      frontmatter: doc.frontmatter,
+                      content: doc.content,
+                      revision: latest.revision + 1
+                    }
                   }
                 }
-              }))
+              })
             }
           } catch {
             // Ignore transient read errors during external edits
@@ -661,6 +816,58 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
   setNewProjectOpen: (open) => set({ newProjectOpen: open }),
   clearError: () => set({ errorMessage: null })
 }))
+
+const CATEGORIES_META_PATH = '.vault/categories.json'
+
+interface CustomCategoryRecord {
+  slug: string
+  label: string
+  entityType?: string
+}
+
+async function loadCustomCategoriesMeta(storage: StorageAdapter): Promise<CustomCategoryRecord[]> {
+  try {
+    const raw = await storage.readJsonFile<{ categories?: CustomCategoryRecord[] }>(
+      CATEGORIES_META_PATH
+    )
+    if (!raw || !Array.isArray(raw.categories)) return []
+    return raw.categories.filter((c) => typeof c.slug === 'string' && c.slug.trim().length > 0)
+  } catch {
+    return []
+  }
+}
+
+function buildWikiCategories(
+  tree: FileNode[],
+  savedMeta: CustomCategoryRecord[]
+): WikiCategoryInfo[] {
+  const builtinBySlug = new Map(BUILTIN_WIKI_CATEGORIES.map((c) => [c.slug, c]))
+  const metaBySlug = new Map(savedMeta.map((c) => [c.slug, c]))
+
+  const wikiRoot = tree.find((n) => n.isDirectory && n.path === 'wiki')
+  const customSlugs = new Set<string>()
+
+  for (const child of wikiRoot?.children ?? []) {
+    if (child.isDirectory && !builtinBySlug.has(child.name)) {
+      customSlugs.add(child.name)
+    }
+  }
+
+  const customCategories: WikiCategoryInfo[] = Array.from(customSlugs)
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    .map((slug) => {
+      const meta = metaBySlug.get(slug)
+      return {
+        slug,
+        folder: `wiki/${slug}`,
+        label: meta?.label?.trim() || formatCategoryLabel(slug),
+        entityType: meta?.entityType?.trim() || slug,
+        isBuiltin: false
+      }
+    })
+
+  return [...BUILTIN_WIKI_CATEGORIES, ...customCategories]
+}
 
 function pickDefaultDocument(flatFiles: FileNode[]): FileNode | undefined {
   const manuscript = flatFiles.find((f) => f.path.startsWith('manuscript/'))
